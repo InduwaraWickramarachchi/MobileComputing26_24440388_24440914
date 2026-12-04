@@ -7,8 +7,21 @@ export interface Task {
   description: string | null;
   status: TaskStatus;
   priority: TaskPriority;
-  created_by: string | null;
+  creator_id: string | null;
+  assignee_id: string | null;
+  created_at: string;
   client_updated_at: string;
-  updated_at: string | null;
+  updated_at: string | null; // null = never synced
+  deleted: boolean;
+}
+
+export interface Comment {
+  id: string;
+  task_id: string;
+  creator_id: string | null;
+  content: string;
+  created_at: string;
+  client_updated_at: string;
+  updated_at: string | null; // null = never synced
   deleted: boolean;
 }
