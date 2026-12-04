@@ -15,6 +15,7 @@ import { useState } from 'react';
 import { Task, TaskPriority } from '../../../src/types/types';
 import { useAuthentication } from '../../../src/auth/AuthProvider';
 import { useHeaderHeight } from 'expo-router/build/react-navigation/index.js';
+import { createTask } from '../../../src/db/tasks';
 
 const PRIORITIES: { label: string; value: TaskPriority }[] = [
   { label: 'Low', value: 'low' },
@@ -54,7 +55,7 @@ export default function NewTaskScreen() {
     setSaving(true);
 
     try {
-      console.log('Saving task:', task);
+      await createTask(task);
       router.back();
     } catch (e) {
       console.error('Error saving task:', e);

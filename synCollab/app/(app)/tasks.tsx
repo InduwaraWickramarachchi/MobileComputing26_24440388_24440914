@@ -1,17 +1,22 @@
 import { StyleSheet, View, Text, Pressable, FlatList } from 'react-native';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { TaskCard } from '../../src/components/TaskCard';
 import { PlusIcon } from 'phosphor-react-native';
 import { theme } from '../../src/constants/theme';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Task, TaskStatus } from '../../src/types/types';
 import { StatusFilter } from '../../src/components/StatusFilter';
-import { SAMPLE_TASKS } from '../../src/data/sampleTasks';
+import { listTasks } from '../../src/db/tasks';
 
 export default function TasksScreen() {
-  // Held in state so it can later be replaced by data loaded from the database.
-  const [tasks] = useState<Task[]>(SAMPLE_TASKS);
+  const [tasks, setTasks] = useState<Task[]>([]);
   const [status, setStatus] = useState<TaskStatus | undefined>(undefined);
+
+  useFocusEffect(
+    useCallback(() => {
+      listTasks().then(setTasks).catch(console.error);
+    }, []),
+  );
 
   const visibleTasks = useMemo(
     () => tasks.filter(t => !t.deleted && (!status || t.status === status)),
