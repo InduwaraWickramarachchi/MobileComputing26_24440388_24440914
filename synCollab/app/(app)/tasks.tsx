@@ -6,7 +6,7 @@ import { theme } from '../../src/constants/theme';
 import { useCallback, useMemo, useState } from 'react';
 import { Task, TaskStatus } from '../../src/types/types';
 import { StatusFilter } from '../../src/components/StatusFilter';
-import { listTasks } from '../../src/db/tasks';
+import { getAllTasks } from '../../src/db/tasks';
 
 export default function TasksScreen() {
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -14,7 +14,7 @@ export default function TasksScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      listTasks().then(setTasks).catch(console.error);
+      getAllTasks().then(setTasks).catch(console.error);
     }, []),
   );
 
