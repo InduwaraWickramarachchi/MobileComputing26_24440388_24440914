@@ -30,6 +30,7 @@ export default function AppLayout() {
           ),
         }}
       />
+      <Stack.Screen name="task/new" options={{ title: 'New Task' }} />
       <Stack.Screen name="task/[id]" options={{ title: 'Task' }} />
       <Stack.Screen name="settings" options={{ title: 'Dev Settings' }} />
     </Stack>
