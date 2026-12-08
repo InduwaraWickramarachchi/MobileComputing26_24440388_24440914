@@ -15,7 +15,7 @@ import { theme } from '../../../src/constants/theme';
 import { Task, TaskPriority, TaskStatus } from '../../../src/types/types';
 import { useCallback, useEffect, useState } from 'react';
 import { deleteTask, getTaskById, updateTask } from '../../../src/db/tasks';
-import { TaskFormValues, EditTask } from './editTask';
+import { TaskFormValues, EditTask } from '../../../src/components/EditTask';
 
 const PRIORITY_LABEL: Record<TaskPriority, string> = {
   high: 'High',

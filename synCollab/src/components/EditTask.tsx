@@ -9,9 +9,9 @@ import {
   Text,
   View,
 } from 'react-native';
-import { theme } from '../../../src/constants/theme';
-import { TaskPriority, TaskStatus } from '../../../src/types/types';
-import PrimaryTextInput from './../../../src/components/PrimaryTextInput';
+import { theme } from '../constants/theme';
+import { TaskPriority, TaskStatus } from '../types/types';
+import PrimaryTextInput from './PrimaryTextInput';
 
 export type TaskFormValues = {
   title: string;

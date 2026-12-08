@@ -3,7 +3,7 @@ import { router, Stack } from 'expo-router';
 import { useAuthentication } from '../../../src/auth/AuthProvider';
 import { createTask } from '../../../src/db/tasks';
 import { Task } from '../../../src/types/types';
-import { TaskFormValues, EditTask } from './editTask';
+import { TaskFormValues, EditTask } from '../../../src/components/EditTask';
 
 export default function NewTaskScreen() {
   const { session } = useAuthentication();
