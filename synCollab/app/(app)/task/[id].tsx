@@ -1,3 +1,4 @@
+
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { CloudSlashIcon } from 'phosphor-react-native';
 import {
@@ -29,7 +30,8 @@ const STATUS_LABEL: Record<TaskStatus, string> = {
   completed: 'Completed',
 };
 
-const formatDate = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : '—');
+const formatDate = (iso: string | null) =>
+  iso ? new Date(iso).toLocaleString() : '—';
 
 export default function TaskScreen() {
   const [task, setTask] = useState<Task | null | undefined>(undefined);
@@ -49,7 +51,7 @@ export default function TaskScreen() {
     if (!editing) return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       setEditing(false);
-      return true; // handled — don't navigate back
+      return true;
     });
     return () => sub.remove();
   }, [editing]);
@@ -83,14 +85,23 @@ export default function TaskScreen() {
     ]);
   };
 
-  if (task === undefined)
-    return <ActivityIndicator style={{ flex: 1 }} size="large" color={theme.colors.primary} />;
+  if (task === undefined) {
+    return (
+      <ActivityIndicator
+        style={{ flex: 1 }}
+        size="large"
+        color={theme.colors.primary}
+      />
+    );
+  }
 
   if (!task || task.deleted) {
     return (
       <View style={styles.center}>
         <Stack.Screen options={{ title: 'Not found' }} />
-        <Text style={styles.muted}>This task doesn&apos;t exist or was deleted.</Text>
+        <Text style={styles.muted}>
+          This task doesn't exist or was deleted.
+        </Text>
       </View>
     );
   }
@@ -114,7 +125,10 @@ export default function TaskScreen() {
   const statusColor = theme.statusColors.taskStatus[task.status];
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={styles.content}
+    >
       <Stack.Screen options={{ title: task.title }} />
 
       <View style={styles.card}>
@@ -124,15 +138,19 @@ export default function TaskScreen() {
               {STATUS_LABEL[task.status]}
             </Text>
           </View>
+
           <View style={[styles.badge, { backgroundColor: priorityColor + '22' }]}>
             <Text style={[styles.badgeText, { color: priorityColor }]}>
               {PRIORITY_LABEL[task.priority]} priority
             </Text>
           </View>
+
           {isUnsynced(task) && (
             <View style={[styles.badge, styles.unsyncedBadge]}>
               <CloudSlashIcon size={12} color={theme.colors.rose} />
-              <Text style={[styles.badgeText, { color: theme.colors.rose }]}>Not synced</Text>
+              <Text style={[styles.badgeText, { color: theme.colors.rose }]}>
+                Not synced
+              </Text>
             </View>
           )}
         </View>
@@ -143,6 +161,7 @@ export default function TaskScreen() {
         </Text>
 
         <Text style={styles.sectionLabel}>Details</Text>
+
         <View>
           <Row label="Created by" value={task.creator_id ?? '—'} />
           <Row label="Created" value={formatDate(task.created_at)} />
@@ -150,15 +169,31 @@ export default function TaskScreen() {
           <Row label="Last synced" value={formatDate(task.updated_at)} />
         </View>
 
+        {/* View Comments button */}
+        <Pressable
+          style={styles.commentsButton}
+          onPress={() =>
+            router.push({
+              pathname: '/(app)/(comment)/comment',
+              params: { taskId: task.id },
+            })
+          }
+        >
+          <Text style={styles.commentsButtonText}>View Comments</Text>
+        </Pressable>
+
+        {/* Edit and Delete buttons */}
         <View style={styles.buttonContainer}>
-          <Pressable style={styles.editButton} onPress={() => setEditing(true)}>
+          <Pressable
+            style={styles.editButton}
+            onPress={() => setEditing(true)}
+          >
             <Text style={styles.editButtonText}>Edit Task</Text>
           </Pressable>
+
           <Pressable
             style={styles.deleteButton}
-            onPress={() => {
-              handleDelete();
-            }}
+            onPress={handleDelete}
           >
             <Text style={styles.deleteButtonText}>Delete Task</Text>
           </Pressable>
@@ -287,5 +322,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     marginTop: 24,
+  },
+  commentsButton: {
+    backgroundColor: theme.colors.primary + '15',
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: theme.radius.xxs,
+    alignItems: 'center',
+    marginTop: 24,
+    width: '100%',
+  },
+  commentsButtonText: {
+    color: theme.colors.primary,
+    fontSize: theme.fonts.size.caption,
+    fontWeight: theme.fonts.weight.semibold,
   },
 });

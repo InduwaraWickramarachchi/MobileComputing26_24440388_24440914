@@ -36,6 +36,17 @@ export default function TasksScreen() {
         contentContainerStyle={styles.listContent}
       />
       <Pressable
+  style={styles.testCommentsButton}
+  onPress={() =>
+    router.push({
+      pathname: '/(app)/(comment)/comment',
+      params: { taskId: 'test-task' },
+    })
+  }
+>
+  <Text style={styles.testCommentsText}>Test Comments Screen</Text>
+</Pressable>
+      <Pressable
         onPress={() => router.push('/task/new')}
         style={({ pressed }) => [styles.plusButton, pressed && { opacity: 0.8 }]}
         accessibilityRole="button"
@@ -63,6 +74,19 @@ const styles = StyleSheet.create({
     color: theme.colors.textLight,
     fontSize: theme.fonts.size.caption,
   },
+  testCommentsButton: {
+  backgroundColor: theme.colors.primary,
+  padding: 14,
+  borderRadius: 10,
+  alignItems: 'center',
+  marginVertical: 12,
+},
+
+testCommentsText: {
+  color: theme.colors.textWhite,
+  fontWeight: '600',
+  fontSize: 14,
+},
   plusButton: {
     position: 'absolute',
     bottom: 80,
