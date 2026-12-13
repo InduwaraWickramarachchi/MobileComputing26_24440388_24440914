@@ -114,7 +114,11 @@ export default function TaskScreen() {
   const statusColor = theme.statusColors.taskStatus[task.status];
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={styles.content}
+      contentInsetAdjustmentBehavior="automatic"
+    >
       <Stack.Screen options={{ title: task.title }} />
 
       <View style={styles.card}>

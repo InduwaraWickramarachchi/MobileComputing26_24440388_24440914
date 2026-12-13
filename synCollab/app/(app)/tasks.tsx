@@ -25,8 +25,11 @@ export default function TasksScreen() {
 
   return (
     <View style={styles.container}>
-      <StatusFilter value={status} onChange={setStatus} />
+      {/* The filter lives inside the list so iOS can inset it below the header
+          (contentInsetAdjustmentBehavior only applies to scrollable views). */}
       <FlatList
+        contentInsetAdjustmentBehavior="automatic"
+        ListHeaderComponent={<StatusFilter value={status} onChange={setStatus} />}
         data={visibleTasks}
         keyExtractor={t => t.id}
         renderItem={({ item }) => (
