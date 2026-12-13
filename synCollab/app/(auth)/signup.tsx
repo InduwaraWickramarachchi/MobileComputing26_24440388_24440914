@@ -1,10 +1,18 @@
 import { Link } from 'expo-router';
 import { EnvelopeSimpleIcon, LockSimpleIcon, UserIcon } from 'phosphor-react-native';
-import { StyleSheet, Pressable, Text, Alert, KeyboardAvoidingView, ScrollView } from 'react-native';
+import {
+  StyleSheet,
+  Pressable,
+  Text,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+} from 'react-native';
 import PrimaryTextInput from '../../src/components/PrimaryTextInput';
 import { useState } from 'react';
 import { signUp } from '../../src/auth/AuthProvider';
-import { useHeaderHeight } from 'expo-router/build/react-navigation/index.js';
+import { useHeaderHeight } from 'expo-router/react-navigation';
 import { theme } from '../../src/constants/theme';
 
 export default function Signup() {
@@ -28,9 +36,16 @@ export default function Signup() {
     <KeyboardAvoidingView
       style={{ flex: 1 }}
       behavior="padding"
+      enabled={Platform.OS === 'android'} // iOS: the ScrollView handles the keyboard itself
       keyboardVerticalOffset={headerHeight}
     >
-      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={styles.container}
+        keyboardShouldPersistTaps="handled"
+        contentInsetAdjustmentBehavior="automatic" // iOS: start below the header
+        automaticallyAdjustKeyboardInsets // iOS: make room for the keyboard
+        keyboardDismissMode="interactive"
+      >
         <Text style={styles.title}>Let&apos;s Get Started</Text>
         <Text style={styles.captionText}>Please fill the details to create account</Text>
         <PrimaryTextInput
@@ -74,7 +89,7 @@ export default function Signup() {
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
+    flexGrow: 1, // flex: 1 stops a ScrollView's content from scrolling
     alignItems: 'center',
     justifyContent: 'center',
     padding: 16,
