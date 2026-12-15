@@ -6,6 +6,7 @@ import { theme } from '../../src/constants/theme';
 import { useCallback, useMemo, useState } from 'react';
 import { Task, TaskStatus } from '../../src/types/types';
 import { StatusFilter } from '../../src/components/StatusFilter';
+import { SyncBanner } from '../../src/components/SyncBanner';
 import { getAllTasks } from '../../src/db/tasks';
 import { useAppSelector } from '../../src/store';
 
@@ -50,6 +51,8 @@ export default function TasksScreen() {
       >
         <PlusIcon size={24} color={theme.colors.textWhite} weight="bold" />
       </Pressable>
+      {/* floating sync notification — last child so it draws on top */}
+      <SyncBanner />
     </View>
   );
 }

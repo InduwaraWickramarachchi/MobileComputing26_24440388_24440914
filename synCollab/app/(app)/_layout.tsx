@@ -40,9 +40,9 @@ export default function AppLayout() {
 const styles = {
   button: {
     backgroundColor: '#ff0000',
-    paddingVertical: 10,
+    paddingVertical: 8,
     paddingHorizontal: 20,
-    borderRadius: 5,
+    borderRadius: 10,
   },
   buttonText: {
     color: '#fff',
