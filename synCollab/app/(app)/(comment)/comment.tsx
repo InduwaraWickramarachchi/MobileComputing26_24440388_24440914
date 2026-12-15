@@ -12,11 +12,15 @@ import {
 } from 'react-native';
 import { useEffect, useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
+import * as Crypto from 'expo-crypto';
 import { theme } from '../../../src/constants/theme';
 import { Comment } from '../../../src/types/types';
 import {
   createComment,
   getCommentsByTaskId,
+  removeInvalidLegacyComment,
+  updateComment,
+  deleteComment,
 } from '../../../src/db/comments';
 
 export default function CommentScreen() {
@@ -28,12 +32,13 @@ export default function CommentScreen() {
   const [comment, setComment] = useState('');
   const [comments, setComments] = useState<Comment[]>([]);
   const [sending, setSending] = useState(false);
+  const [editingComment, setEditingComment] = useState<Comment | null>(null);
 
-  // Load comments when the screen opens
   useEffect(() => {
     if (!taskId) return;
 
-    getCommentsByTaskId(taskId)
+    removeInvalidLegacyComment()
+      .then(() => getCommentsByTaskId(taskId))
       .then(setComments)
       .catch(error => {
         console.error('Error loading comments:', error);
@@ -41,38 +46,106 @@ export default function CommentScreen() {
       });
   }, [taskId]);
 
-  // Save a new comment
+  const handleEdit = (item: Comment) => {
+    setEditingComment(item);
+    setComment(item.content);
+  };
+
+  const handleCancelEdit = () => {
+    setEditingComment(null);
+    setComment('');
+  };
+
   const handleSend = async () => {
     const content = comment.trim();
 
     if (!content || !taskId || sending) return;
 
-    const now = new Date().toISOString();
-
-    const newComment: Comment = {
-      id: `${Date.now()}-${Math.random()}`,
-      task_id: taskId,
-      creator_id: null,
-      content,
-      created_at: now,
-      client_updated_at: now,
-      updated_at: null,
-      deleted: false,
-    };
-
     try {
       setSending(true);
 
-      await createComment(newComment);
+      if (editingComment) {
+        const updatedComment: Comment = {
+          ...editingComment,
+          content,
+          client_updated_at: new Date().toISOString(),
+          updated_at: null,
+        };
 
-      setComments(previous => [...previous, newComment]);
-      setComment('');
+        await updateComment(updatedComment);
+
+        setComments(previous =>
+          previous.map(item =>
+            item.id === updatedComment.id ? updatedComment : item,
+          ),
+        );
+
+        setEditingComment(null);
+        setComment('');
+      } else {
+        const now = new Date().toISOString();
+
+        const newComment: Comment = {
+          id: Crypto.randomUUID(),
+          task_id: taskId,
+          creator_id: null,
+          content,
+          created_at: now,
+          client_updated_at: now,
+          updated_at: null,
+          deleted: false,
+        };
+
+        await createComment(newComment);
+
+        setComments(previous => [...previous, newComment]);
+        setComment('');
+      }
     } catch (error) {
-      console.error('Error creating comment:', error);
-      Alert.alert('Error', 'Could not send your comment.');
+      console.error('Error saving comment:', error);
+      Alert.alert(
+        'Error',
+        editingComment
+          ? 'Could not update your comment.'
+          : 'Could not send your comment.',
+      );
     } finally {
       setSending(false);
     }
+  };
+
+  const handleDelete = (item: Comment) => {
+    Alert.alert(
+      'Delete Comment',
+      'Are you sure you want to delete this comment?',
+      [
+        {
+          text: 'Cancel',
+          style: 'cancel',
+        },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await deleteComment(item);
+
+              setComments(previous =>
+                previous.filter(comment => comment.id !== item.id),
+              );
+
+              if (editingComment?.id === item.id) {
+                setEditingComment(null);
+                setComment('');
+              }
+            } catch (error) {
+              console.error('Error deleting comment:', error);
+              Alert.alert('Error', 'Could not delete the comment.');
+            }
+          },
+        },
+      ],
+    );
   };
 
   return (
@@ -98,9 +171,26 @@ export default function CommentScreen() {
           renderItem={({ item }) => (
             <View style={styles.commentItem}>
               <Text style={styles.commentText}>{item.content}</Text>
+
               <Text style={styles.commentDate}>
                 {new Date(item.created_at).toLocaleString()}
               </Text>
+
+              <View style={styles.actionButtons}>
+                <Pressable
+                  style={styles.editButton}
+                  onPress={() => handleEdit(item)}
+                >
+                  <Text style={styles.editText}>Edit</Text>
+                </Pressable>
+
+                <Pressable
+                  style={styles.deleteButton}
+                  onPress={() => handleDelete(item)}
+                >
+                  <Text style={styles.deleteText}>Delete</Text>
+                </Pressable>
+              </View>
             </View>
           )}
         />
@@ -108,7 +198,9 @@ export default function CommentScreen() {
         <View style={styles.inputContainer}>
           <TextInput
             style={styles.input}
-            placeholder="Write a comment..."
+            placeholder={
+              editingComment ? 'Edit your comment...' : 'Write a comment...'
+            }
             placeholderTextColor={theme.colors.textLight}
             value={comment}
             onChangeText={setComment}
@@ -124,10 +216,24 @@ export default function CommentScreen() {
             disabled={!comment.trim() || sending}
           >
             <Text style={styles.sendText}>
-              {sending ? 'Sending...' : 'Send'}
+              {sending
+                ? 'Saving...'
+                : editingComment
+                  ? 'Save Changes'
+                  : 'Send'}
             </Text>
           </Pressable>
         </View>
+
+        {editingComment && (
+          <Pressable
+            style={styles.cancelButton}
+            onPress={handleCancelEdit}
+            disabled={sending}
+          >
+            <Text style={styles.cancelText}>Cancel Edit</Text>
+          </Pressable>
+        )}
       </View>
     </KeyboardAvoidingView>
   );
@@ -180,13 +286,39 @@ const styles = StyleSheet.create({
     color: theme.colors.textLight,
     marginTop: 8,
   },
+  actionButtons: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: 8,
+    marginTop: 10,
+  },
+  editButton: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 8,
+    backgroundColor: theme.colors.primary,
+  },
+  editText: {
+    color: theme.colors.textWhite,
+    fontWeight: '600',
+  },
+  deleteButton: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 8,
+    backgroundColor: '#DC2626',
+  },
+  deleteText: {
+    color: '#FFFFFF',
+    fontWeight: '600',
+  },
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: theme.backgrounds.white,
     borderRadius: 12,
     padding: 8,
-    marginBottom: 12,
+    marginBottom: 8,
   },
   input: {
     flex: 1,
@@ -205,6 +337,14 @@ const styles = StyleSheet.create({
   },
   sendText: {
     color: theme.colors.textWhite,
+    fontWeight: '600',
+  },
+  cancelButton: {
+    alignSelf: 'flex-end',
+    padding: 8,
+  },
+  cancelText: {
+    color: theme.colors.textLight,
     fontWeight: '600',
   },
 });
