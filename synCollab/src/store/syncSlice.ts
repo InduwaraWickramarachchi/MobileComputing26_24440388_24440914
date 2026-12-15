@@ -10,6 +10,7 @@ interface SyncState {
   lastSyncedAt: string | null;
   dataMode: DataMode;
   updateMode: UpdateMode;
+  dataVersion: number; // goes up whenever a sync changes local data, so screens reload
 }
 
 const initialState: SyncState = {
@@ -19,6 +20,7 @@ const initialState: SyncState = {
   lastSyncedAt: null,
   dataMode: 'offline-first',
   updateMode: 'realtime',
+  dataVersion: 0,
 };
 
 const syncSlice = createSlice({
@@ -43,6 +45,9 @@ const syncSlice = createSlice({
     setUpdateMode: (state, action: PayloadAction<UpdateMode>) => {
       state.updateMode = action.payload;
     },
+    bumpDataVersion: state => {
+      state.dataVersion += 1;
+    },
   },
 });
 
@@ -53,6 +58,7 @@ export const {
   setLastSyncedAt,
   setDataMode,
   setUpdateMode,
+  bumpDataVersion,
 } = syncSlice.actions;
 
 export default syncSlice.reducer;
