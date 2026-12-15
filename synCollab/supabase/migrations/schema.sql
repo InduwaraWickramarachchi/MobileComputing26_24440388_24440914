@@ -104,6 +104,9 @@ set search_path = ''
 as $$
 begin
   new.updated_at := now();
+  if TG_OP = 'UPDATE' and new.client_updated_at < old.client_updated_at then  -- last write wins
+    return old;   -- ignore the stale write
+  end if;
   if tg_op = 'UPDATE' then
     new.created_at := old.created_at;
     new.creator_id := old.creator_id;

@@ -6,16 +6,21 @@ import { theme } from '../../src/constants/theme';
 import { useCallback, useMemo, useState } from 'react';
 import { Task, TaskStatus } from '../../src/types/types';
 import { StatusFilter } from '../../src/components/StatusFilter';
+import { SyncBanner } from '../../src/components/SyncBanner';
 import { getAllTasks } from '../../src/db/tasks';
+import { useAppSelector } from '../../src/store';
 
 export default function TasksScreen() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [status, setStatus] = useState<TaskStatus | undefined>(undefined);
+  const dataVersion = useAppSelector(s => s.sync.dataVersion); // changes after a sync
 
   useFocusEffect(
     useCallback(() => {
       getAllTasks().then(setTasks).catch(console.error);
-    }, []),
+      // dataVersion: reload when a sync pushes or pulls changes
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [dataVersion]),
   );
 
   const visibleTasks = useMemo(
@@ -46,6 +51,8 @@ export default function TasksScreen() {
       >
         <PlusIcon size={24} color={theme.colors.textWhite} weight="bold" />
       </Pressable>
+      {/* floating sync notification — last child so it draws on top */}
+      <SyncBanner />
     </View>
   );
 }

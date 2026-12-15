@@ -16,6 +16,8 @@ import { Task, TaskPriority, TaskStatus } from '../../../src/types/types';
 import { useCallback, useEffect, useState } from 'react';
 import { deleteTask, getTaskById, updateTask } from '../../../src/db/tasks';
 import { TaskFormValues, EditTask } from '../../../src/components/EditTask';
+import { syncAfterLocalWrite } from '../../../src/sync/syncEngine';
+import { useAppSelector } from '../../../src/store';
 
 const PRIORITY_LABEL: Record<TaskPriority, string> = {
   high: 'High',
@@ -35,13 +37,16 @@ export default function TaskScreen() {
   const [task, setTask] = useState<Task | null | undefined>(undefined);
   const [editing, setEditing] = useState(false);
   const { id } = useLocalSearchParams<{ id: string }>();
+  const dataVersion = useAppSelector(s => s.sync.dataVersion); // changes after a sync
 
   useFocusEffect(
     useCallback(() => {
       getTaskById(id)
         .then(setTask)
         .catch(() => setTask(null));
-    }, [id]),
+      // dataVersion: reload when a sync brings in changes (e.g. a teammate edited this task)
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [id, dataVersion]),
   );
 
   // Android back button: while editing, cancel the edit instead of leaving the screen.
@@ -57,6 +62,7 @@ export default function TaskScreen() {
   const handleSave = async (values: TaskFormValues) => {
     if (!task) return;
     const updated = await updateTask(task, values);
+    syncAfterLocalWrite();
     setTask(updated);
     setEditing(false);
   };
@@ -71,6 +77,7 @@ export default function TaskScreen() {
           try {
             if (!task) return;
             await deleteTask(task);
+            syncAfterLocalWrite();
             router.back();
           } catch (error) {
             Alert.alert(

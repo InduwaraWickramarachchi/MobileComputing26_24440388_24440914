@@ -4,6 +4,7 @@ import { useAuthentication } from '../../../src/auth/AuthProvider';
 import { createTask } from '../../../src/db/tasks';
 import { Task } from '../../../src/types/types';
 import { TaskFormValues, EditTask } from '../../../src/components/EditTask';
+import { syncAfterLocalWrite } from '../../../src/sync/syncEngine';
 
 export default function NewTaskScreen() {
   const { session } = useAuthentication();
@@ -22,6 +23,7 @@ export default function NewTaskScreen() {
       deleted: false,
     };
     await createTask(task); // errors are shown by TaskForm
+    syncAfterLocalWrite();
     router.back();
   };
 
