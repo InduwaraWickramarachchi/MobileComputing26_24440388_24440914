@@ -1,10 +1,18 @@
 import { Link } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Pressable, Text, Alert, KeyboardAvoidingView, ScrollView } from 'react-native';
+import {
+  StyleSheet,
+  Pressable,
+  Text,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+} from 'react-native';
 import PrimaryTextInput from '../../src/components/PrimaryTextInput';
 import { EnvelopeSimpleIcon, LockSimpleIcon } from 'phosphor-react-native';
 import { signIn } from '../../src/auth/AuthProvider';
-import { useHeaderHeight } from 'expo-router/build/react-navigation/index.js';
+import { useHeaderHeight } from 'expo-router/react-navigation';
 import { theme } from '../../src/constants/theme';
 
 export default function Login() {
@@ -15,7 +23,7 @@ export default function Login() {
 
   const handleLogin = async () => {
     if (!email.trim() || !password) {
-      alert('Please enter both email and password.');
+      Alert.alert('Login Error', 'Please enter both email and password.');
       return;
     }
     setLoading(true);
@@ -28,9 +36,16 @@ export default function Login() {
     <KeyboardAvoidingView
       style={{ flex: 1 }}
       behavior="padding"
+      enabled={Platform.OS === 'android'} // iOS: the ScrollView handles the keyboard itself
       keyboardVerticalOffset={headerHeight}
     >
-      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={styles.container}
+        keyboardShouldPersistTaps="handled"
+        contentInsetAdjustmentBehavior="automatic" // iOS: start below the header
+        automaticallyAdjustKeyboardInsets // iOS: make room for the keyboard
+        keyboardDismissMode="interactive"
+      >
         <Text style={styles.title}>Hey, Welcome Back</Text>
 
         <Text style={styles.captionText}>Please login to continue</Text>
@@ -67,7 +82,7 @@ export default function Login() {
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
+    flexGrow: 1, // flex: 1 stops a ScrollView's content from scrolling
     alignItems: 'center',
     justifyContent: 'center',
     padding: 16,
