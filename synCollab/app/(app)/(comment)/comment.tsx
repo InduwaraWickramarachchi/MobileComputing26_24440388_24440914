@@ -31,7 +31,6 @@ export default function CommentScreen() {
   const taskId = Array.isArray(params.taskId) ? params.taskId[0] : params.taskId;
 
   const { session } = useAuthentication();
-  const dataVersion = useAppSelector(s => s.sync.dataVersion);
 
   const [comment, setComment] = useState('');
   const [comments, setComments] = useState<CommentWithAuthor[]>([]);
