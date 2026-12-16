@@ -1,3 +1,4 @@
+
 import {
   View,
   Text,
@@ -38,14 +39,13 @@ export default function CommentScreen() {
   const [editingComment, setEditingComment] = useState<CommentWithAuthor | null>(null);
 
   const myId = session?.user.id;
-  const dataVersion = useAppSelector(s => s.sync.dataVersion); // changes after a sync
+  const dataVersion = useAppSelector(s => s.sync.dataVersion);
 
   const loadComments = useCallback(async () => {
     if (!taskId) return;
     setComments(await getCommentsWithAuthorsByTaskId(taskId));
   }, [taskId]);
 
-  // Load on open, and again whenever a sync brings in new comments.
   useEffect(() => {
     if (!taskId) return;
     let active = true;
@@ -196,9 +196,10 @@ export default function CommentScreen() {
 
               <Text style={styles.commentText}>{item.content}</Text>
 
-              <Text style={styles.commentDate}>{new Date(item.created_at).toLocaleString()}</Text>
+              <Text style={styles.commentDate}>
+                {new Date(item.created_at).toLocaleString()}
+              </Text>
 
-              {/* Supabase only lets you edit/delete your own comments */}
               {item.creator_id === myId && (
                 <View style={styles.actionButtons}>
                   <Pressable style={styles.editButton} onPress={() => handleEdit(item)}>
@@ -330,7 +331,7 @@ const styles = StyleSheet.create({
     backgroundColor: theme.backgrounds.white,
     borderRadius: 12,
     padding: 8,
-    marginBottom: 8,
+    marginBottom: 20,
   },
   input: {
     flex: 1,
