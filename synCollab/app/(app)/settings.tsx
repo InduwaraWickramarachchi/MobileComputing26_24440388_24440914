@@ -10,7 +10,7 @@ import {
   View,
 } from 'react-native';
 import { router } from 'expo-router';
-import { useAuthentication, signOut } from '../../src/auth/AuthProvider';
+import { useAuthentication } from '../../src/auth/AuthProvider';
 import { db, resetLocalData } from '../../src/db/client';
 import { syncNow } from '../../src/sync/syncEngine';
 import {
@@ -21,7 +21,7 @@ import {
   setPendingCount,
   bumpDataVersion,
 } from '../../src/store/syncSlice';
-import { store, useAppDispatch, useAppSelector } from '../../src/store';
+import { useAppDispatch, useAppSelector } from '../../src/store';
 
 const dataModes: { value: DataMode; label: string; description: string }[] = [
   {
@@ -136,46 +136,6 @@ export default function SettingsScreen() {
     );
   };
 
-  const handleSignOut = async () => {
-    if (working) return;
-
-    setWorking(true);
-    try {
-      await syncNow();
-    } catch {
-      // Continue to the confirmation, showing any remaining pending changes.
-    }
-
-    const currentPendingCount = store.getState().sync.pendingCount;
-    setWorking(false);
-
-    Alert.alert(
-      'Sign out',
-      currentPendingCount > 0
-        ? `${currentPendingCount} changes haven't synced and will be lost. Sign out anyway?`
-        : 'Are you sure you want to sign out?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Sign out',
-          style: 'destructive',
-          onPress: async () => {
-            const { error } = await signOut();
-
-            if (error) {
-              Alert.alert('Sign out failed', error);
-              return;
-            }
-
-            await resetLocalData();
-            dispatch(setPendingCount(0));
-            dispatch(bumpDataVersion());
-          },
-        },
-      ],
-    );
-  };
-
   return (
     <ScrollView
       style={styles.container}
@@ -282,10 +242,6 @@ export default function SettingsScreen() {
           <Text style={styles.infoLabel}>Email</Text>
           <Text style={styles.accountValue}>{email}</Text>
         </View>
-
-        <Pressable style={styles.dangerButton} onPress={handleSignOut}>
-          <Text style={styles.dangerButtonText}>Sign out</Text>
-        </Pressable>
       </View>
 
       <Pressable style={styles.backButton} onPress={() => router.back()}>
