@@ -31,6 +31,7 @@ export default function CommentScreen() {
   const taskId = Array.isArray(params.taskId) ? params.taskId[0] : params.taskId;
 
   const { session } = useAuthentication();
+  const dataVersion = useAppSelector(s => s.sync.dataVersion);
 
   const [comment, setComment] = useState('');
   const [comments, setComments] = useState<CommentWithAuthor[]>([]);
@@ -89,7 +90,6 @@ export default function CommentScreen() {
         };
 
         await updateComment(updatedComment);
-
         syncAfterLocalWrite();
 
         setEditingComment(null);
@@ -127,7 +127,6 @@ export default function CommentScreen() {
         };
 
         await createComment(newComment);
-
         syncAfterLocalWrite();
 
         setComment('');
@@ -157,7 +156,6 @@ export default function CommentScreen() {
         onPress: async () => {
           try {
             await deleteComment(item);
-
             syncAfterLocalWrite();
 
             if (editingComment?.id === item.id) {
