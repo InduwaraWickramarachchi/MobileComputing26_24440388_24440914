@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabase';
 import { Task } from '../types/types';
 import { db, getMeta, setMeta } from './client';
+import { writeServerRow } from './serverRows';
 
 type TaskRow = Omit<Task, 'deleted'> & { deleted: number };
 
@@ -112,28 +113,12 @@ export async function pullTasks(): Promise<number> {
   await db.withTransactionAsync(async () => {
     for (const t of data) {
       const pending = await db.getFirstAsync(
-        'SELECT 1 FROM outbox WHERE entity = ? AND entity_id = ?',
+        // a failed row will never sync, so it must not block server updates
+        'SELECT 1 FROM outbox WHERE entity = ? AND entity_id = ? AND failed = 0',
         ['task', t.id],
       );
       if (pending) continue;
-      await db.runAsync(
-        `INSERT OR REPLACE INTO tasks (id, title, description, status, priority, creator_id,
-           assignee_id, created_at, client_updated_at, updated_at, deleted)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [
-          t.id,
-          t.title,
-          t.description,
-          t.status,
-          t.priority,
-          t.creator_id,
-          t.assignee_id,
-          t.created_at,
-          t.client_updated_at,
-          t.updated_at,
-          t.deleted ? 1 : 0,
-        ],
-      );
+      await writeServerRow('tasks', t);
       applied++;
     }
   });

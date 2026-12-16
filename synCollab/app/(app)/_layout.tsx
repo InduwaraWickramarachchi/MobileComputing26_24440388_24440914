@@ -1,16 +1,31 @@
 import { Stack } from 'expo-router';
 import { Alert, Pressable, Text } from 'react-native';
 import { signOut } from '../../src/auth/AuthProvider';
+import { syncNow } from '../../src/sync/syncEngine';
+import { store } from '../../src/store';
+import { resetLocalData } from '../../src/db/client';
+import { bumpDataVersion, setPendingCount } from '../../src/store/syncSlice';
 
-const confirmSignOut = () => {
-  Alert.alert('Sign out', 'Are you sure you want to sign out?', [
+const confirmSignOut = async () => {
+  await syncNow();
+  const { pendingCount } = store.getState().sync;
+
+  const message =
+    pendingCount > 0
+      ? `${pendingCount} changes haven't synced and will be lost. Sign out anyway?`
+      : 'Are you sure you want to sign out?';
+  Alert.alert('Sign out', message, [
     { text: 'Cancel', style: 'cancel' },
     {
       text: 'Sign out',
       style: 'destructive',
       onPress: async () => {
         const { error } = await signOut();
-        if (error) Alert.alert('Sign out failed', error);
+        // still signed in -> keep the local data
+        if (error) return Alert.alert('Sign out failed', error);
+        await resetLocalData();
+        store.dispatch(setPendingCount(0));
+        store.dispatch(bumpDataVersion());
       },
     },
   ]);

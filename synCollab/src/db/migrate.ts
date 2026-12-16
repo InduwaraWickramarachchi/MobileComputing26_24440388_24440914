@@ -1,6 +1,6 @@
 import { db } from './client';
 
-const LATEST_VERSION = 2;
+const LATEST_VERSION = 3;
 
 export async function migrate(): Promise<void> {
   await db.execAsync('PRAGMA journal_mode = WAL;');
@@ -79,6 +79,14 @@ export async function migrate(): Promise<void> {
         CREATE INDEX idx_comments_task ON comments(task_id);
         CREATE INDEX idx_outbox_entity ON outbox(entity, entity_id);
         CREATE INDEX idx_metrics_event ON metrics(event);
+      `);
+    }
+
+    if (version < 3) {
+      // outbox rows the server rejected for good (kept so the user can see why)
+      await db.execAsync(`
+        ALTER TABLE outbox ADD COLUMN failed INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE outbox ADD COLUMN last_error TEXT;
       `);
     }
 
