@@ -1,4 +1,3 @@
-
 import { Comment } from '../types/types';
 import { db } from './client';
 

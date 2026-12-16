@@ -1,4 +1,3 @@
-
 import {
   View,
   Text,
@@ -14,16 +13,11 @@ import { useEffect, useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import { theme } from '../../../src/constants/theme';
 import { Comment } from '../../../src/types/types';
-import {
-  createComment,
-  getCommentsByTaskId,
-} from '../../../src/db/comments';
+import { createComment, getCommentsByTaskId } from '../../../src/db/comments';
 
 export default function CommentScreen() {
   const params = useLocalSearchParams();
-  const taskId = Array.isArray(params.taskId)
-    ? params.taskId[0]
-    : params.taskId;
+  const taskId = Array.isArray(params.taskId) ? params.taskId[0] : params.taskId;
 
   const [comment, setComment] = useState('');
   const [comments, setComments] = useState<Comment[]>([]);
@@ -90,17 +84,13 @@ export default function CommentScreen() {
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
               <Text style={styles.emptyText}>No comments yet.</Text>
-              <Text style={styles.subtitle}>
-                Be the first to share your thoughts!
-              </Text>
+              <Text style={styles.subtitle}>Be the first to share your thoughts!</Text>
             </View>
           }
           renderItem={({ item }) => (
             <View style={styles.commentItem}>
               <Text style={styles.commentText}>{item.content}</Text>
-              <Text style={styles.commentDate}>
-                {new Date(item.created_at).toLocaleString()}
-              </Text>
+              <Text style={styles.commentDate}>{new Date(item.created_at).toLocaleString()}</Text>
             </View>
           )}
         />
@@ -116,16 +106,11 @@ export default function CommentScreen() {
           />
 
           <Pressable
-            style={[
-              styles.sendButton,
-              (!comment.trim() || sending) && styles.disabledButton,
-            ]}
+            style={[styles.sendButton, (!comment.trim() || sending) && styles.disabledButton]}
             onPress={handleSend}
             disabled={!comment.trim() || sending}
           >
-            <Text style={styles.sendText}>
-              {sending ? 'Sending...' : 'Send'}
-            </Text>
+            <Text style={styles.sendText}>{sending ? 'Sending...' : 'Send'}</Text>
           </Pressable>
         </View>
       </View>

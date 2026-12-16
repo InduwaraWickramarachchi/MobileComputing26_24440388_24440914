@@ -1,4 +1,3 @@
-
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { CloudSlashIcon } from 'phosphor-react-native';
 import {
@@ -17,6 +16,8 @@ import { Task, TaskPriority, TaskStatus } from '../../../src/types/types';
 import { useCallback, useEffect, useState } from 'react';
 import { deleteTask, getTaskById, updateTask } from '../../../src/db/tasks';
 import { TaskFormValues, EditTask } from '../../../src/components/EditTask';
+import { syncAfterLocalWrite } from '../../../src/sync/syncEngine';
+import { useAppSelector } from '../../../src/store';
 
 const PRIORITY_LABEL: Record<TaskPriority, string> = {
   high: 'High',
@@ -30,20 +31,22 @@ const STATUS_LABEL: Record<TaskStatus, string> = {
   completed: 'Completed',
 };
 
-const formatDate = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleString() : '—';
+const formatDate = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : '—');
 
 export default function TaskScreen() {
   const [task, setTask] = useState<Task | null | undefined>(undefined);
   const [editing, setEditing] = useState(false);
   const { id } = useLocalSearchParams<{ id: string }>();
+  const dataVersion = useAppSelector(s => s.sync.dataVersion); // changes after a sync
 
   useFocusEffect(
     useCallback(() => {
       getTaskById(id)
         .then(setTask)
         .catch(() => setTask(null));
-    }, [id]),
+      // dataVersion: reload when a sync brings in changes (e.g. a teammate edited this task)
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [id, dataVersion]),
   );
 
   // Android back button: while editing, cancel the edit instead of leaving the screen.
@@ -59,6 +62,7 @@ export default function TaskScreen() {
   const handleSave = async (values: TaskFormValues) => {
     if (!task) return;
     const updated = await updateTask(task, values);
+    syncAfterLocalWrite();
     setTask(updated);
     setEditing(false);
   };
@@ -73,6 +77,7 @@ export default function TaskScreen() {
           try {
             if (!task) return;
             await deleteTask(task);
+            syncAfterLocalWrite();
             router.back();
           } catch (error) {
             Alert.alert(
@@ -86,22 +91,14 @@ export default function TaskScreen() {
   };
 
   if (task === undefined) {
-    return (
-      <ActivityIndicator
-        style={{ flex: 1 }}
-        size="large"
-        color={theme.colors.primary}
-      />
-    );
+    return <ActivityIndicator style={{ flex: 1 }} size="large" color={theme.colors.primary} />;
   }
 
   if (!task || task.deleted) {
     return (
       <View style={styles.center}>
         <Stack.Screen options={{ title: 'Not found' }} />
-        <Text style={styles.muted}>
-          This task doesn't exist or was deleted.
-        </Text>
+        <Text style={styles.muted}>This task doesn't exist or was deleted.</Text>
       </View>
     );
   }
@@ -128,6 +125,7 @@ export default function TaskScreen() {
     <ScrollView
       style={styles.screen}
       contentContainerStyle={styles.content}
+      contentInsetAdjustmentBehavior="automatic"
     >
       <Stack.Screen options={{ title: task.title }} />
 
@@ -148,9 +146,7 @@ export default function TaskScreen() {
           {isUnsynced(task) && (
             <View style={[styles.badge, styles.unsyncedBadge]}>
               <CloudSlashIcon size={12} color={theme.colors.rose} />
-              <Text style={[styles.badgeText, { color: theme.colors.rose }]}>
-                Not synced
-              </Text>
+              <Text style={[styles.badgeText, { color: theme.colors.rose }]}>Not synced</Text>
             </View>
           )}
         </View>
@@ -184,17 +180,11 @@ export default function TaskScreen() {
 
         {/* Edit and Delete buttons */}
         <View style={styles.buttonContainer}>
-          <Pressable
-            style={styles.editButton}
-            onPress={() => setEditing(true)}
-          >
+          <Pressable style={styles.editButton} onPress={() => setEditing(true)}>
             <Text style={styles.editButtonText}>Edit Task</Text>
           </Pressable>
 
-          <Pressable
-            style={styles.deleteButton}
-            onPress={handleDelete}
-          >
+          <Pressable style={styles.deleteButton} onPress={handleDelete}>
             <Text style={styles.deleteButtonText}>Delete Task</Text>
           </Pressable>
         </View>

@@ -33,8 +33,7 @@ export default function AppLayout() {
       <Stack.Screen name="task/new" options={{ title: 'New Task' }} />
       <Stack.Screen name="task/[id]" options={{ title: 'Task' }} />
       <Stack.Screen name="settings" options={{ title: 'Dev Settings' }} />
-      <Stack.Screen name="(comment)/comment" options={{ title: 'Comments' }}
-/>
+      <Stack.Screen name="(comment)/comment" options={{ title: 'Comments' }} />
     </Stack>
   );
 }
@@ -42,9 +41,9 @@ export default function AppLayout() {
 const styles = {
   button: {
     backgroundColor: '#ff0000',
-    paddingVertical: 10,
+    paddingVertical: 8,
     paddingHorizontal: 20,
-    borderRadius: 5,
+    borderRadius: 10,
   },
   buttonText: {
     color: '#fff',

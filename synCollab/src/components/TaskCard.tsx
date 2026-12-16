@@ -1,4 +1,4 @@
-import { CloudSlashIcon } from 'phosphor-react-native';
+import { CloudCheckIcon, CloudSlashIcon } from 'phosphor-react-native';
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { theme } from '../constants/theme';
@@ -17,7 +17,7 @@ const STATUS_LABEL: Record<TaskStatus, string> = {
 };
 
 export const isUnsynced = (task: Task) =>
-  task.updated_at === null || task.client_updated_at > task.updated_at;
+  task.updated_at === null || Date.parse(task.client_updated_at) > Date.parse(task.updated_at);
 
 type TaskCardProps = {
   task: Task;
@@ -35,7 +35,7 @@ function TaskCardBase({ task, onPress }: TaskCardProps) {
       onPress={() => onPress(task)}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
       accessibilityRole="button"
-      accessibilityLabel={`${task.title}, ${PRIORITY_LABEL[task.priority]} priority, ${STATUS_LABEL[task.status]}${unsynced ? ', not synced' : ''}`}
+      accessibilityLabel={`${task.title}, ${PRIORITY_LABEL[task.priority]} priority, ${STATUS_LABEL[task.status]}${unsynced ? ', not synced' : ', synced'}`}
     >
       <View style={[styles.priorityStrip, { backgroundColor: priorityColor }]} />
 
@@ -63,10 +63,15 @@ function TaskCardBase({ task, onPress }: TaskCardProps) {
             <Text style={styles.status}>{STATUS_LABEL[task.status]}</Text>
           </View>
 
-          {unsynced && (
+          {unsynced ? (
             <View style={styles.row}>
               <CloudSlashIcon size={14} color={theme.colors.rose} />
               <Text style={styles.notSynced}>Not synced</Text>
+            </View>
+          ) : (
+            <View style={styles.row}>
+              <CloudCheckIcon size={14} color={SYNCED_COLOR} weight="bold" />
+              <Text style={styles.synced}>Synced</Text>
             </View>
           )}
         </View>
@@ -77,6 +82,8 @@ function TaskCardBase({ task, onPress }: TaskCardProps) {
 
 // memo: avoids re-rendering every card when the list re-renders.
 export const TaskCard = memo(TaskCardBase);
+
+const SYNCED_COLOR = theme.statusColors.priority.low;
 
 const styles = StyleSheet.create({
   card: {
@@ -150,5 +157,9 @@ const styles = StyleSheet.create({
   notSynced: {
     fontSize: theme.fonts.size.small,
     color: theme.colors.rose,
+  },
+  synced: {
+    fontSize: theme.fonts.size.small,
+    color: SYNCED_COLOR,
   },
 });
