@@ -1,4 +1,4 @@
-import { StyleSheet, View, Text, Pressable, FlatList } from 'react-native';
+import { StyleSheet, View, Text, Pressable, FlatList, Alert } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { TaskCard } from '../../src/components/TaskCard';
 import { PlusIcon } from 'phosphor-react-native';
@@ -9,6 +9,7 @@ import { StatusFilter } from '../../src/components/StatusFilter';
 import { SyncBanner } from '../../src/components/SyncBanner';
 import { getAllTasks } from '../../src/db/tasks';
 import { useAppSelector } from '../../src/store';
+import { syncNow } from '../../src/sync/syncEngine';
 
 export default function TasksScreen() {
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -28,10 +29,25 @@ export default function TasksScreen() {
     [tasks, status],
   );
 
+  const [refreshing, setRefreshing] = useState(false);
+  const isOnline = useAppSelector(s => s.sync.isOnline);
+
+  const onRefresh = async () => {
+    if (!isOnline) {
+      Alert.alert('Offline', 'You can refresh when you are back online.');
+      return;
+    }
+    setRefreshing(true);
+    try {
+      await syncNow();
+      setTasks(await getAllTasks()); // reload even if nothing changed
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
   return (
     <View style={styles.container}>
-      {/* The filter lives inside the list so iOS can inset it below the header
-          (contentInsetAdjustmentBehavior only applies to scrollable views). */}
       <FlatList
         contentInsetAdjustmentBehavior="automatic"
         ListHeaderComponent={<StatusFilter value={status} onChange={setStatus} />}
@@ -42,6 +58,8 @@ export default function TasksScreen() {
         )}
         ListEmptyComponent={<Text style={styles.empty}>No tasks in this status.</Text>}
         contentContainerStyle={styles.listContent}
+        refreshing={refreshing}
+        onRefresh={onRefresh}
       />
       <Pressable
         onPress={() => router.push('/task/new')}
@@ -51,7 +69,6 @@ export default function TasksScreen() {
       >
         <PlusIcon size={24} color={theme.colors.textWhite} weight="bold" />
       </Pressable>
-      {/* floating sync notification — last child so it draws on top */}
       <SyncBanner />
     </View>
   );

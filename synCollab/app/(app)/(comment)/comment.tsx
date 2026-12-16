@@ -1,4 +1,3 @@
-
 import {
   View,
   Text,
@@ -10,7 +9,7 @@ import {
   Platform,
   Alert,
 } from 'react-native';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import * as Crypto from 'expo-crypto';
 import { theme } from '../../../src/constants/theme';
@@ -18,7 +17,6 @@ import { Comment } from '../../../src/types/types';
 import {
   createComment,
   getCommentsWithAuthorsByTaskId,
-  removeInvalidLegacyComment,
   updateComment,
   deleteComment,
   saveUserLocally,
@@ -26,6 +24,7 @@ import {
 } from '../../../src/db/comments';
 import { useAuthentication } from '../../../src/auth/AuthProvider';
 import { syncAfterLocalWrite } from '../../../src/sync/syncEngine';
+import { useAppSelector } from '../../../src/store';
 
 export default function CommentScreen() {
   const params = useLocalSearchParams();
@@ -38,21 +37,30 @@ export default function CommentScreen() {
   const [sending, setSending] = useState(false);
   const [editingComment, setEditingComment] = useState<CommentWithAuthor | null>(null);
 
-  const loadComments = async () => {
+  const myId = session?.user.id;
+  const dataVersion = useAppSelector(s => s.sync.dataVersion); // changes after a sync
+
+  const loadComments = useCallback(async () => {
     if (!taskId) return;
-
-    await removeInvalidLegacyComment();
-
-    const result = await getCommentsWithAuthorsByTaskId(taskId);
-    setComments(result);
-  };
-
-  useEffect(() => {
-    loadComments().catch(error => {
-      console.error('Error loading comments:', error);
-      Alert.alert('Error', 'Could not load comments.');
-    });
+    setComments(await getCommentsWithAuthorsByTaskId(taskId));
   }, [taskId]);
+
+  // Load on open, and again whenever a sync brings in new comments.
+  useEffect(() => {
+    if (!taskId) return;
+    let active = true;
+    getCommentsWithAuthorsByTaskId(taskId)
+      .then(result => {
+        if (active) setComments(result);
+      })
+      .catch(error => {
+        console.error('Error loading comments:', error);
+        Alert.alert('Error', 'Could not load comments.');
+      });
+    return () => {
+      active = false;
+    };
+  }, [taskId, dataVersion]);
 
   const handleEdit = (item: CommentWithAuthor) => {
     setEditingComment(item);
@@ -97,9 +105,7 @@ export default function CommentScreen() {
         const user = session.user;
 
         const userName =
-          typeof user.user_metadata?.name === 'string'
-            ? user.user_metadata.name
-            : null;
+          typeof user.user_metadata?.name === 'string' ? user.user_metadata.name : null;
 
         await saveUserLocally({
           id: user.id,
@@ -132,9 +138,7 @@ export default function CommentScreen() {
 
       Alert.alert(
         'Error',
-        editingComment
-          ? 'Could not update your comment.'
-          : 'Could not send your comment.',
+        editingComment ? 'Could not update your comment.' : 'Could not send your comment.',
       );
     } finally {
       setSending(false);
@@ -186,9 +190,7 @@ export default function CommentScreen() {
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
               <Text style={styles.emptyText}>No comments yet.</Text>
-              <Text style={styles.subtitle}>
-                Be the first to share your thoughts!
-              </Text>
+              <Text style={styles.subtitle}>Be the first to share your thoughts!</Text>
             </View>
           }
           renderItem={({ item }) => (
@@ -197,25 +199,20 @@ export default function CommentScreen() {
 
               <Text style={styles.commentText}>{item.content}</Text>
 
-              <Text style={styles.commentDate}>
-                {new Date(item.created_at).toLocaleString()}
-              </Text>
+              <Text style={styles.commentDate}>{new Date(item.created_at).toLocaleString()}</Text>
 
-              <View style={styles.actionButtons}>
-                <Pressable
-                  style={styles.editButton}
-                  onPress={() => handleEdit(item)}
-                >
-                  <Text style={styles.editText}>Edit</Text>
-                </Pressable>
+              {/* Supabase only lets you edit/delete your own comments */}
+              {item.creator_id === myId && (
+                <View style={styles.actionButtons}>
+                  <Pressable style={styles.editButton} onPress={() => handleEdit(item)}>
+                    <Text style={styles.editText}>Edit</Text>
+                  </Pressable>
 
-                <Pressable
-                  style={styles.deleteButton}
-                  onPress={() => handleDelete(item)}
-                >
-                  <Text style={styles.deleteText}>Delete</Text>
-                </Pressable>
-              </View>
+                  <Pressable style={styles.deleteButton} onPress={() => handleDelete(item)}>
+                    <Text style={styles.deleteText}>Delete</Text>
+                  </Pressable>
+                </View>
+              )}
             </View>
           )}
         />
@@ -242,11 +239,7 @@ export default function CommentScreen() {
         </View>
 
         {editingComment && (
-          <Pressable
-            style={styles.cancelButton}
-            onPress={handleCancelEdit}
-            disabled={sending}
-          >
+          <Pressable style={styles.cancelButton} onPress={handleCancelEdit} disabled={sending}>
             <Text style={styles.cancelText}>Cancel Edit</Text>
           </Pressable>
         )}

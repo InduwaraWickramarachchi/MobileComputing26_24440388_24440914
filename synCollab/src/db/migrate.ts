@@ -1,7 +1,9 @@
-
 import { db } from './client';
 
-const LATEST_VERSION = 3;
+const LATEST_VERSION = 5;
+
+// Migration numbers are shared by the whole team: one number = one change, on every branch.
+// Never edit an old step; add a new "if (version < N)" step at the end instead.
 
 export async function migrate(): Promise<void> {
   await db.execAsync('PRAGMA journal_mode = WAL;');
@@ -83,7 +85,7 @@ export async function migrate(): Promise<void> {
       `);
     }
 
-    // Version 3: local cache for user names
+    // Version 3 (comments branch): local cache for user names
     if (version < 3) {
       await db.execAsync(`
         CREATE TABLE IF NOT EXISTS users (
@@ -94,6 +96,20 @@ export async function migrate(): Promise<void> {
       `);
     }
 
+    // Version 4: outbox rows the server rejected for good (kept so the user can see why).
+    // Version 5 runs the same step again: an earlier build had steps 3 and 4 swapped, so some
+    // phones reached version 4 without these columns. The step skips columns that already exist.
+    if (version < 5) {
+      await addColumnIfMissing('outbox', 'failed', 'INTEGER NOT NULL DEFAULT 0');
+      await addColumnIfMissing('outbox', 'last_error', 'TEXT');
+    }
+
     await db.execAsync(`PRAGMA user_version = ${LATEST_VERSION}`);
   });
+}
+
+async function addColumnIfMissing(table: string, column: string, definition: string) {
+  const columns = await db.getAllAsync<{ name: string }>(`PRAGMA table_info(${table})`);
+  if (columns.some(c => c.name === column)) return;
+  await db.execAsync(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition};`);
 }

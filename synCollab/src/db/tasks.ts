@@ -1,6 +1,6 @@
-import { supabase } from '../lib/supabase';
 import { Task } from '../types/types';
-import { db, getMeta, setMeta } from './client';
+import { db } from './client';
+import { addToOutbox } from './syncHelpers';
 
 type TaskRow = Omit<Task, 'deleted'> & { deleted: number };
 
@@ -28,10 +28,7 @@ export async function createTask(task: Task): Promise<void> {
         row.deleted,
       ],
     );
-    await db.runAsync(
-      `INSERT INTO outbox (entity, entity_id, payload, created_at) VALUES (?, ?, ?, ?)`,
-      ['task', task.id, JSON.stringify(task), new Date().toISOString()],
-    );
+    await addToOutbox('task', task.id, task);
   });
 }
 
@@ -60,10 +57,7 @@ export async function updateTask(task: Task, changes: TaskChanges): Promise<Task
         row.id,
       ],
     );
-    await db.runAsync(
-      `INSERT INTO outbox (entity, entity_id, payload, created_at) VALUES (?, ?, ?, ?)`,
-      ['task', updated.id, JSON.stringify(updated), new Date().toISOString()],
-    );
+    await addToOutbox('task', updated.id, updated);
   });
 
   return updated;
@@ -77,10 +71,7 @@ export async function deleteTask(task: Task): Promise<void> {
       deleted.client_updated_at,
       deleted.id,
     ]);
-    await db.runAsync(
-      `INSERT INTO outbox (entity, entity_id, payload, created_at) VALUES (?, ?, ?, ?)`,
-      ['task', deleted.id, JSON.stringify(deleted), new Date().toISOString()],
-    );
+    await addToOutbox('task', deleted.id, deleted);
   });
 }
 
@@ -96,47 +87,4 @@ export async function getTaskById(id: string): Promise<Task | null> {
     id,
   ]);
   return row ? fromRow(row) : null;
-}
-
-// Pulls server changes into SQLite. Returns how many rows were applied locally.
-export async function pullTasks(): Promise<number> {
-  const since = (await getMeta('tasks_pulled_at')) ?? '1970-01-01T00:00:00Z';
-  const { data, error } = await supabase
-    .from('tasks')
-    .select('*')
-    .gt('updated_at', since)
-    .order('updated_at');
-  if (error) throw error;
-
-  let applied = 0;
-  await db.withTransactionAsync(async () => {
-    for (const t of data) {
-      const pending = await db.getFirstAsync(
-        'SELECT 1 FROM outbox WHERE entity = ? AND entity_id = ?',
-        ['task', t.id],
-      );
-      if (pending) continue;
-      await db.runAsync(
-        `INSERT OR REPLACE INTO tasks (id, title, description, status, priority, creator_id,
-           assignee_id, created_at, client_updated_at, updated_at, deleted)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [
-          t.id,
-          t.title,
-          t.description,
-          t.status,
-          t.priority,
-          t.creator_id,
-          t.assignee_id,
-          t.created_at,
-          t.client_updated_at,
-          t.updated_at,
-          t.deleted ? 1 : 0,
-        ],
-      );
-      applied++;
-    }
-  });
-  if (data.length) await setMeta('tasks_pulled_at', data[data.length - 1].updated_at);
-  return applied;
 }

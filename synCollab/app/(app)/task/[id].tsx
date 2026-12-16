@@ -1,4 +1,3 @@
-
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { CloudSlashIcon } from 'phosphor-react-native';
 import {
@@ -16,10 +15,7 @@ import { theme } from '../../../src/constants/theme';
 import { Task, TaskPriority, TaskStatus } from '../../../src/types/types';
 import { useCallback, useEffect, useState } from 'react';
 import { deleteTask, getTaskById, updateTask } from '../../../src/db/tasks';
-import {
-  CommentWithAuthor,
-  getCommentsWithAuthorsByTaskId,
-} from '../../../src/db/comments';
+import { CommentWithAuthor, getCommentsWithAuthorsByTaskId } from '../../../src/db/comments';
 import { TaskFormValues, EditTask } from '../../../src/components/EditTask';
 import { syncAfterLocalWrite } from '../../../src/sync/syncEngine';
 import { useAppSelector } from '../../../src/store';
@@ -36,8 +32,7 @@ const STATUS_LABEL: Record<TaskStatus, string> = {
   completed: 'Completed',
 };
 
-const formatDate = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleString() : '—';
+const formatDate = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : '—');
 
 export default function TaskScreen() {
   const [task, setTask] = useState<Task | null | undefined>(undefined);
@@ -71,6 +66,8 @@ export default function TaskScreen() {
       return () => {
         active = false;
       };
+      // dataVersion: reload when a sync brings in changes
+      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [id, dataVersion]),
   );
 
@@ -121,22 +118,14 @@ export default function TaskScreen() {
   };
 
   if (task === undefined) {
-    return (
-      <ActivityIndicator
-        style={{ flex: 1 }}
-        size="large"
-        color={theme.colors.primary}
-      />
-    );
+    return <ActivityIndicator style={{ flex: 1 }} size="large" color={theme.colors.primary} />;
   }
 
   if (!task || task.deleted) {
     return (
       <View style={styles.center}>
         <Stack.Screen options={{ title: 'Not found' }} />
-        <Text style={styles.muted}>
-          This task doesn't exist or was deleted.
-        </Text>
+        <Text style={styles.muted}>This task doesn&apos;t exist or was deleted.</Text>
       </View>
     );
   }
@@ -184,9 +173,7 @@ export default function TaskScreen() {
           {isUnsynced(task) && (
             <View style={[styles.badge, styles.unsyncedBadge]}>
               <CloudSlashIcon size={12} color={theme.colors.rose} />
-              <Text style={[styles.badgeText, { color: theme.colors.rose }]}>
-                Not synced
-              </Text>
+              <Text style={[styles.badgeText, { color: theme.colors.rose }]}>Not synced</Text>
             </View>
           )}
         </View>
@@ -215,18 +202,12 @@ export default function TaskScreen() {
             {comments.map(comment => (
               <View key={comment.id} style={styles.commentItem}>
                 <View style={styles.commentHeader}>
-                  <Text style={styles.authorName}>
-                    {comment.author_name}
-                  </Text>
+                  <Text style={styles.authorName}>{comment.author_name}</Text>
 
-                  <Text style={styles.commentDate}>
-                    {formatDate(comment.created_at)}
-                  </Text>
+                  <Text style={styles.commentDate}>{formatDate(comment.created_at)}</Text>
                 </View>
 
-                <Text style={styles.commentContent}>
-                  {comment.content}
-                </Text>
+                <Text style={styles.commentContent}>{comment.content}</Text>
               </View>
             ))}
           </View>
@@ -246,17 +227,11 @@ export default function TaskScreen() {
             <Text style={styles.commentsButtonText}>Add Comments</Text>
           </Pressable>
 
-          <Pressable
-            style={styles.editButton}
-            onPress={() => setEditing(true)}
-          >
+          <Pressable style={styles.editButton} onPress={() => setEditing(true)}>
             <Text style={styles.editButtonText}>Edit Task</Text>
           </Pressable>
 
-          <Pressable
-            style={styles.deleteButton}
-            onPress={handleDelete}
-          >
+          <Pressable style={styles.deleteButton} onPress={handleDelete}>
             <Text style={styles.deleteButtonText}>Delete Task</Text>
           </Pressable>
         </View>

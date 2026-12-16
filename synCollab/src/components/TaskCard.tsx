@@ -70,8 +70,7 @@ function TaskCardBase({ task, onPress }: TaskCardProps) {
             </View>
           ) : (
             <View style={styles.row}>
-              <CloudCheckIcon size={14} color={SYNCED_COLOR} weight="bold" />
-              <Text style={styles.synced}>Synced</Text>
+              <CloudCheckIcon size={14} color={theme.statusColors.priority.low} weight="bold" />
             </View>
           )}
         </View>
@@ -82,8 +81,6 @@ function TaskCardBase({ task, onPress }: TaskCardProps) {
 
 // memo: avoids re-rendering every card when the list re-renders.
 export const TaskCard = memo(TaskCardBase);
-
-const SYNCED_COLOR = theme.statusColors.priority.low;
 
 const styles = StyleSheet.create({
   card: {
@@ -157,9 +154,5 @@ const styles = StyleSheet.create({
   notSynced: {
     fontSize: theme.fonts.size.small,
     color: theme.colors.rose,
-  },
-  synced: {
-    fontSize: theme.fonts.size.small,
-    color: SYNCED_COLOR,
   },
 });
