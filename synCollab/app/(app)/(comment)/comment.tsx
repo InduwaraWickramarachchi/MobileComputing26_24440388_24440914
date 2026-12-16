@@ -26,12 +26,14 @@ import {
 } from '../../../src/db/comments';
 import { useAuthentication } from '../../../src/auth/AuthProvider';
 import { syncAfterLocalWrite } from '../../../src/sync/syncEngine';
+import { useAppSelector } from '../../../src/store';
 
 export default function CommentScreen() {
   const params = useLocalSearchParams();
   const taskId = Array.isArray(params.taskId) ? params.taskId[0] : params.taskId;
 
   const { session } = useAuthentication();
+  const dataVersion = useAppSelector(s => s.sync.dataVersion);
 
   const [comment, setComment] = useState('');
   const [comments, setComments] = useState<CommentWithAuthor[]>([]);
@@ -52,7 +54,7 @@ export default function CommentScreen() {
       console.error('Error loading comments:', error);
       Alert.alert('Error', 'Could not load comments.');
     });
-  }, [taskId]);
+  }, [taskId, dataVersion]);
 
   const handleEdit = (item: CommentWithAuthor) => {
     setEditingComment(item);
@@ -81,7 +83,6 @@ export default function CommentScreen() {
         };
 
         await updateComment(updatedComment);
-
         syncAfterLocalWrite();
 
         setEditingComment(null);
@@ -121,7 +122,6 @@ export default function CommentScreen() {
         };
 
         await createComment(newComment);
-
         syncAfterLocalWrite();
 
         setComment('');
@@ -153,7 +153,6 @@ export default function CommentScreen() {
         onPress: async () => {
           try {
             await deleteComment(item);
-
             syncAfterLocalWrite();
 
             if (editingComment?.id === item.id) {
@@ -231,7 +230,10 @@ export default function CommentScreen() {
           />
 
           <Pressable
-            style={[styles.sendButton, (!comment.trim() || sending) && styles.disabledButton]}
+            style={[
+              styles.sendButton,
+              (!comment.trim() || sending) && styles.disabledButton,
+            ]}
             onPress={handleSend}
             disabled={!comment.trim() || sending}
           >
