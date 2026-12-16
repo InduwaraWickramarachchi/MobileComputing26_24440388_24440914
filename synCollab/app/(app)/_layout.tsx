@@ -49,22 +49,20 @@ export default function AppLayout() {
 
     const { pendingCount } = store.getState().sync;
 
-    if (pendingCount > 0) {
-      Alert.alert(
-        'Sign out',
-        `${pendingCount} changes haven't synced and will be lost. Sign out anyway?`,
-        [
-          { text: 'Cancel', style: 'cancel' },
-          {
-            text: 'Sign out',
-            style: 'destructive',
-            onPress: completeSignOut,
-          },
-        ],
-      );
-    } else {
-      await completeSignOut();
-    }
+    Alert.alert(
+      'Sign out',
+      pendingCount > 0
+        ? `${pendingCount} changes haven't synced and will be lost. Sign out anyway?`
+        : 'Are you sure you want to sign out?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Sign out',
+          style: 'destructive',
+          onPress: completeSignOut,
+        },
+      ],
+    );
   };
 
   return (
