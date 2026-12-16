@@ -1,6 +1,7 @@
+
 import { db } from './client';
 
-const LATEST_VERSION = 2;
+const LATEST_VERSION = 3;
 
 export async function migrate(): Promise<void> {
   await db.execAsync('PRAGMA journal_mode = WAL;');
@@ -32,7 +33,7 @@ export async function migrate(): Promise<void> {
           assignee_id         TEXT,
           created_at          TEXT NOT NULL,
           client_updated_at   TEXT NOT NULL,
-          updated_at          TEXT,              -- NULL = never synced
+          updated_at          TEXT,
           deleted             INTEGER NOT NULL DEFAULT 0
         );
 
@@ -44,7 +45,7 @@ export async function migrate(): Promise<void> {
           content             TEXT NOT NULL,
           created_at          TEXT NOT NULL,
           client_updated_at   TEXT NOT NULL,
-          updated_at          TEXT,              -- NULL = never synced
+          updated_at          TEXT,
           deleted             INTEGER NOT NULL DEFAULT 0
         );
 
@@ -58,7 +59,7 @@ export async function migrate(): Promise<void> {
           attempts            INTEGER NOT NULL DEFAULT 0
         );
 
-        -- Local-only: key/value settings (e.g. last sync time)
+        -- Local-only: key/value settings
         CREATE TABLE meta (
           key                 TEXT PRIMARY KEY NOT NULL,
           value               TEXT
@@ -79,6 +80,17 @@ export async function migrate(): Promise<void> {
         CREATE INDEX idx_comments_task ON comments(task_id);
         CREATE INDEX idx_outbox_entity ON outbox(entity, entity_id);
         CREATE INDEX idx_metrics_event ON metrics(event);
+      `);
+    }
+
+    // Version 3: local cache for user names
+    if (version < 3) {
+      await db.execAsync(`
+        CREATE TABLE IF NOT EXISTS users (
+          id                  TEXT PRIMARY KEY NOT NULL,
+          name                TEXT,
+          email               TEXT
+        );
       `);
     }
 

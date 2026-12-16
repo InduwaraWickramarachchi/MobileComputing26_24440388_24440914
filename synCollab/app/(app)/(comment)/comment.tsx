@@ -1,3 +1,4 @@
+
 import {
   View,
   Text,
@@ -16,34 +17,44 @@ import { theme } from '../../../src/constants/theme';
 import { Comment } from '../../../src/types/types';
 import {
   createComment,
-  getCommentsByTaskId,
+  getCommentsWithAuthorsByTaskId,
   removeInvalidLegacyComment,
   updateComment,
   deleteComment,
+  saveUserLocally,
+  CommentWithAuthor,
 } from '../../../src/db/comments';
+import { useAuthentication } from '../../../src/auth/AuthProvider';
+import { syncAfterLocalWrite } from '../../../src/sync/syncEngine';
 
 export default function CommentScreen() {
   const params = useLocalSearchParams();
   const taskId = Array.isArray(params.taskId) ? params.taskId[0] : params.taskId;
 
-  const [comment, setComment] = useState('');
-  const [comments, setComments] = useState<Comment[]>([]);
-  const [sending, setSending] = useState(false);
-  const [editingComment, setEditingComment] = useState<Comment | null>(null);
+  const { session } = useAuthentication();
 
-  useEffect(() => {
+  const [comment, setComment] = useState('');
+  const [comments, setComments] = useState<CommentWithAuthor[]>([]);
+  const [sending, setSending] = useState(false);
+  const [editingComment, setEditingComment] = useState<CommentWithAuthor | null>(null);
+
+  const loadComments = async () => {
     if (!taskId) return;
 
-    removeInvalidLegacyComment()
-      .then(() => getCommentsByTaskId(taskId))
-      .then(setComments)
-      .catch(error => {
-        console.error('Error loading comments:', error);
-        Alert.alert('Error', 'Could not load comments.');
-      });
+    await removeInvalidLegacyComment();
+
+    const result = await getCommentsWithAuthorsByTaskId(taskId);
+    setComments(result);
+  };
+
+  useEffect(() => {
+    loadComments().catch(error => {
+      console.error('Error loading comments:', error);
+      Alert.alert('Error', 'Could not load comments.');
+    });
   }, [taskId]);
 
-  const handleEdit = (item: Comment) => {
+  const handleEdit = (item: CommentWithAuthor) => {
     setEditingComment(item);
     setComment(item.content);
   };
@@ -71,19 +82,37 @@ export default function CommentScreen() {
 
         await updateComment(updatedComment);
 
-        setComments(previous =>
-          previous.map(item => (item.id === updatedComment.id ? updatedComment : item)),
-        );
+        syncAfterLocalWrite();
 
         setEditingComment(null);
         setComment('');
+
+        await loadComments();
       } else {
+        if (!session?.user) {
+          Alert.alert('Authentication required', 'Please sign in before adding a comment.');
+          return;
+        }
+
+        const user = session.user;
+
+        const userName =
+          typeof user.user_metadata?.name === 'string'
+            ? user.user_metadata.name
+            : null;
+
+        await saveUserLocally({
+          id: user.id,
+          name: userName,
+          email: user.email ?? null,
+        });
+
         const now = new Date().toISOString();
 
         const newComment: Comment = {
           id: Crypto.randomUUID(),
           task_id: taskId,
-          creator_id: null,
+          creator_id: user.id,
           content,
           created_at: now,
           client_updated_at: now,
@@ -93,21 +122,26 @@ export default function CommentScreen() {
 
         await createComment(newComment);
 
-        setComments(previous => [...previous, newComment]);
+        syncAfterLocalWrite();
+
         setComment('');
+        await loadComments();
       }
     } catch (error) {
       console.error('Error saving comment:', error);
+
       Alert.alert(
         'Error',
-        editingComment ? 'Could not update your comment.' : 'Could not send your comment.',
+        editingComment
+          ? 'Could not update your comment.'
+          : 'Could not send your comment.',
       );
     } finally {
       setSending(false);
     }
   };
 
-  const handleDelete = (item: Comment) => {
+  const handleDelete = (item: CommentWithAuthor) => {
     Alert.alert('Delete Comment', 'Are you sure you want to delete this comment?', [
       {
         text: 'Cancel',
@@ -120,12 +154,14 @@ export default function CommentScreen() {
           try {
             await deleteComment(item);
 
-            setComments(previous => previous.filter(comment => comment.id !== item.id));
+            syncAfterLocalWrite();
 
             if (editingComment?.id === item.id) {
               setEditingComment(null);
               setComment('');
             }
+
+            await loadComments();
           } catch (error) {
             console.error('Error deleting comment:', error);
             Alert.alert('Error', 'Could not delete the comment.');
@@ -150,21 +186,33 @@ export default function CommentScreen() {
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
               <Text style={styles.emptyText}>No comments yet.</Text>
-              <Text style={styles.subtitle}>Be the first to share your thoughts!</Text>
+              <Text style={styles.subtitle}>
+                Be the first to share your thoughts!
+              </Text>
             </View>
           }
           renderItem={({ item }) => (
             <View style={styles.commentItem}>
+              <Text style={styles.authorName}>{item.author_name}</Text>
+
               <Text style={styles.commentText}>{item.content}</Text>
 
-              <Text style={styles.commentDate}>{new Date(item.created_at).toLocaleString()}</Text>
+              <Text style={styles.commentDate}>
+                {new Date(item.created_at).toLocaleString()}
+              </Text>
 
               <View style={styles.actionButtons}>
-                <Pressable style={styles.editButton} onPress={() => handleEdit(item)}>
+                <Pressable
+                  style={styles.editButton}
+                  onPress={() => handleEdit(item)}
+                >
                   <Text style={styles.editText}>Edit</Text>
                 </Pressable>
 
-                <Pressable style={styles.deleteButton} onPress={() => handleDelete(item)}>
+                <Pressable
+                  style={styles.deleteButton}
+                  onPress={() => handleDelete(item)}
+                >
                   <Text style={styles.deleteText}>Delete</Text>
                 </Pressable>
               </View>
@@ -194,7 +242,11 @@ export default function CommentScreen() {
         </View>
 
         {editingComment && (
-          <Pressable style={styles.cancelButton} onPress={handleCancelEdit} disabled={sending}>
+          <Pressable
+            style={styles.cancelButton}
+            onPress={handleCancelEdit}
+            disabled={sending}
+          >
             <Text style={styles.cancelText}>Cancel Edit</Text>
           </Pressable>
         )}
@@ -240,6 +292,12 @@ const styles = StyleSheet.create({
     padding: 14,
     borderRadius: 12,
     marginBottom: 12,
+  },
+  authorName: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: theme.colors.primary,
+    marginBottom: 8,
   },
   commentText: {
     fontSize: 15,
