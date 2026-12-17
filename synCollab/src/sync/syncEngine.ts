@@ -1,6 +1,6 @@
 import { db } from '../db/client';
-import { SyncTable, writeServerRow } from '../db/serverRows';
-import { pullTasks } from '../db/tasks';
+import { pullUsers } from '../db/comments';
+import { pullChanges, SyncTable, tableFor, writeServerRow } from '../db/syncHelpers';
 import { supabase } from '../lib/supabase';
 import { store } from '../store';
 import { bumpDataVersion, setLastSyncedAt, setPendingCount, setSyncing } from '../store/syncSlice';
@@ -31,20 +31,32 @@ let again = false;
 
 export async function syncNow() {
   const { isOnline, dataMode } = store.getState().sync;
+
   if (!isOnline || dataMode !== 'offline-first') return;
+
   if (running) {
-    again = true; // don't lose a request made mid-sync
+    again = true;
     return;
   }
 
   running = true;
   store.dispatch(setSyncing(true));
+
   try {
-    const pushed = await pushOutBox(); // local changes -> supabase
-    const pulled = await pullTasks(); // supabase changes -> local
+    const pushed = await pushOutBox();
+
+    const pulledTasks = await pullChanges('tasks'); // tasks first, so a comment's task exists
+    const pulledComments = await pullChanges('comments');
+    const pulledUsers = await pullUsers();
+
+    const totalPulled = pulledTasks + pulledComments + pulledUsers;
+
     store.dispatch(setLastSyncedAt(new Date().toISOString()));
-    // only make screens reload when something actually changed
-    if (pushed > 0 || pulled > 0) store.dispatch(bumpDataVersion());
+
+    if (pushed > 0 || totalPulled > 0) {
+      store.dispatch(bumpDataVersion());
+    }
+
     resetRetry();
   } catch (e) {
     console.warn('Sync failed, will retry:', e);
@@ -52,7 +64,9 @@ export async function syncNow() {
   } finally {
     running = false;
     store.dispatch(setSyncing(false));
-    await refreshPendingCount();
+
+    await refreshPendingCount().catch(console.error); // never throw from finally
+
     if (again) {
       again = false;
       syncNow();
@@ -60,7 +74,6 @@ export async function syncNow() {
   }
 }
 
-// Pushes outbox rows in order. Returns how many were pushed.
 async function pushOutBox(): Promise<number> {
   const PERMANENT = new Set(['42501', '23503', '23505', '23502', '22P02', 'P0001']);
   const MAX_ATTEMPTS = 5;
@@ -70,9 +83,17 @@ async function pushOutBox(): Promise<number> {
     'SELECT * FROM outbox WHERE failed = 0 ORDER BY op_id',
   );
   for (const row of rows) {
-    const table: SyncTable = row.entity === 'task' ? 'tasks' : 'comments';
+    const table = tableFor(row.entity);
+
     // the server sets updated_at itself, so don't send it
     const { updated_at: _ignored, ...body } = JSON.parse(row.payload);
+
+    // Old comments were saved without an author, and the insert policy needs one.
+    // Fill in the signed-in user; the next pull then fixes the local copy too.
+    if (row.entity === 'comment' && !body.creator_id) {
+      const { data: auth } = await supabase.auth.getSession();
+      body.creator_id = auth.session?.user.id;
+    }
 
     const { data, error } = await supabase.from(table).upsert(body).select('*').single();
 
@@ -112,26 +133,30 @@ async function pushOutBox(): Promise<number> {
       }
     });
   }
+
   return rows.length;
 }
 
-// Retry with backoff: 2s, 4s, 8s ... up to 60s. Reset after a successful sync.
 const FIRST_DELAY = 2000;
 const MAX_DELAY = 60000;
+
 let retryDelay = FIRST_DELAY;
 let retryTimer: ReturnType<typeof setTimeout> | null = null;
 
 function scheduleRetry() {
-  if (retryTimer) return; // one retry already waiting
+  if (retryTimer) return;
+
   retryTimer = setTimeout(() => {
     retryTimer = null;
     syncNow();
   }, retryDelay);
+
   retryDelay = Math.min(retryDelay * 2, MAX_DELAY);
 }
 
 function resetRetry() {
   retryDelay = FIRST_DELAY;
+
   if (retryTimer) {
     clearTimeout(retryTimer);
     retryTimer = null;

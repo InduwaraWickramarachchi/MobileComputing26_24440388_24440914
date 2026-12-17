@@ -90,6 +90,19 @@ const styles = StyleSheet.create({
     color: theme.colors.textLight,
     fontSize: theme.fonts.size.caption,
   },
+  testCommentsButton: {
+    backgroundColor: theme.colors.primary,
+    padding: 14,
+    borderRadius: 10,
+    alignItems: 'center',
+    marginVertical: 12,
+  },
+
+  testCommentsText: {
+    color: theme.colors.textWhite,
+    fontWeight: '600',
+    fontSize: 14,
+  },
   plusButton: {
     position: 'absolute',
     bottom: 80,
