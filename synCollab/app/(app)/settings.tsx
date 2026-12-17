@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -47,21 +46,14 @@ export default function SettingsScreen() {
   const dispatch = useAppDispatch();
   const { session } = useAuthentication();
 
-  const {
-    dataMode,
-    updateMode,
-    lastSyncedAt,
-    pendingCount,
-    isSyncing,
-  } = useAppSelector(state => state.sync);
+  const { dataMode, updateMode, lastSyncedAt, pendingCount, isSyncing } = useAppSelector(
+    state => state.sync,
+  );
 
   const [working, setWorking] = useState(false);
 
   const user = session?.user;
-  const userName =
-    user?.user_metadata?.name ||
-    user?.user_metadata?.full_name ||
-    'User';
+  const userName = user?.user_metadata?.name || user?.user_metadata?.full_name || 'User';
   const email = user?.email || 'No email available';
 
   const handleSync = async () => {
@@ -137,13 +129,8 @@ export default function SettingsScreen() {
   };
 
   return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={styles.content}
-    >
-      <Text style={styles.subtitle}>
-        Manage your app preferences and synchronization.
-      </Text>
+    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      <Text style={styles.subtitle}>Manage your app preferences and synchronization.</Text>
 
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Data preferences</Text>
@@ -151,10 +138,7 @@ export default function SettingsScreen() {
         {dataModes.map(mode => (
           <Pressable
             key={mode.value}
-            style={[
-              styles.option,
-              dataMode === mode.value && styles.selectedOption,
-            ]}
+            style={[styles.option, dataMode === mode.value && styles.selectedOption]}
             onPress={() => dispatch(setDataMode(mode.value))}
           >
             <View style={styles.optionText}>
@@ -174,10 +158,7 @@ export default function SettingsScreen() {
         {updateModes.map(mode => (
           <Pressable
             key={mode.value}
-            style={[
-              styles.option,
-              updateMode === mode.value && styles.selectedOption,
-            ]}
+            style={[styles.option, updateMode === mode.value && styles.selectedOption]}
             onPress={() => dispatch(setUpdateMode(mode.value))}
           >
             <Text style={styles.optionTitle}>{mode.label}</Text>
@@ -194,9 +175,7 @@ export default function SettingsScreen() {
         <View style={styles.infoRow}>
           <Text style={styles.infoLabel}>Last synced</Text>
           <Text style={styles.infoValue}>
-            {lastSyncedAt
-              ? new Date(lastSyncedAt).toLocaleString()
-              : 'Not synced yet'}
+            {lastSyncedAt ? new Date(lastSyncedAt).toLocaleString() : 'Not synced yet'}
           </Text>
         </View>
 

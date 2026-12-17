@@ -71,10 +71,6 @@ export function EditTask({ initial, submitLabel, showStatus, onSubmit, onCancel 
   };
 
   return (
-    // Keyboard handling differs per platform:
-    // - iOS: the ScrollView itself adds room for the keyboard (automaticallyAdjustKeyboardInsets),
-    //   so the layout doesn't shrink and the top fields stay reachable.
-    // - Android (edge-to-edge): the window doesn't resize, so KeyboardAvoidingView adds padding.
     <KeyboardAvoidingView
       style={styles.screen}
       behavior="padding"

@@ -1,4 +1,3 @@
-
 import {
   View,
   Text,
@@ -9,7 +8,9 @@ import {
   KeyboardAvoidingView,
   Platform,
   Alert,
+  Keyboard,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCallback, useEffect, useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import * as Crypto from 'expo-crypto';
@@ -26,8 +27,10 @@ import {
 import { useAuthentication } from '../../../src/auth/AuthProvider';
 import { syncAfterLocalWrite } from '../../../src/sync/syncEngine';
 import { useAppSelector } from '../../../src/store';
+import { useHeaderHeight } from 'expo-router/react-navigation';
 
 export default function CommentScreen() {
+  const headerHeight = useHeaderHeight();
   const params = useLocalSearchParams();
   const taskId = Array.isArray(params.taskId) ? params.taskId[0] : params.taskId;
 
@@ -40,6 +43,18 @@ export default function CommentScreen() {
 
   const myId = session?.user.id;
   const dataVersion = useAppSelector(s => s.sync.dataVersion);
+
+  const insets = useSafeAreaInsets();
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
+
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardDidShow', () => setKeyboardOpen(true));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboardOpen(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
 
   const loadComments = useCallback(async () => {
     if (!taskId) return;
@@ -175,11 +190,11 @@ export default function CommentScreen() {
   return (
     <KeyboardAvoidingView
       style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior="padding"
+      enabled={Platform.OS === 'android'}
+      keyboardVerticalOffset={headerHeight}
     >
-      <View style={styles.content}>
-        <Text style={styles.heading}>Comments</Text>
-
+      <View style={[styles.content, { paddingBottom: keyboardOpen ? 8 : insets.bottom + 8 }]}>
         <FlatList
           data={comments}
           keyExtractor={item => item.id}
@@ -196,9 +211,7 @@ export default function CommentScreen() {
 
               <Text style={styles.commentText}>{item.content}</Text>
 
-              <Text style={styles.commentDate}>
-                {new Date(item.created_at).toLocaleString()}
-              </Text>
+              <Text style={styles.commentDate}>{new Date(item.created_at).toLocaleString()}</Text>
 
               {item.creator_id === myId && (
                 <View style={styles.actionButtons}>
@@ -330,8 +343,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: theme.backgrounds.white,
     borderRadius: 12,
+    borderWidth: 1,
+    borderColor: theme.colors.gray,
     padding: 8,
-    marginBottom: 20,
   },
   input: {
     flex: 1,
