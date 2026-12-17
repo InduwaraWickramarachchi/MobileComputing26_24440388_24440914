@@ -1,23 +1,12 @@
-
 import { Stack, router } from 'expo-router';
 import { useState } from 'react';
-import {
-  Alert,
-  Modal,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
-import { UserCircle, Gear, SignOut } from 'phosphor-react-native';
+import { Alert, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { GearIcon, SignOutIcon, UserCircleIcon } from 'phosphor-react-native';
 import { signOut } from '../../src/auth/AuthProvider';
 import { syncNow } from '../../src/sync/syncEngine';
 import { store } from '../../src/store';
 import { resetLocalData } from '../../src/db/client';
-import {
-  bumpDataVersion,
-  setPendingCount,
-} from '../../src/store/syncSlice';
+import { bumpDataVersion, setPendingCount } from '../../src/store/syncSlice';
 
 export default function AppLayout() {
   const [menuVisible, setMenuVisible] = useState(false);
@@ -67,24 +56,23 @@ export default function AppLayout() {
 
   return (
     <>
-      <Stack>
-        <Stack.Screen
-          name="tasks"
-          options={{
-            title: 'SynCollab Tasks',
-            headerRight: () => (
-              <Pressable
-                onPress={() => setMenuVisible(true)}
-                hitSlop={10}
-                style={{ padding: 8 }}
-                accessibilityRole="button"
-                accessibilityLabel="Open profile menu"
-              >
-                <UserCircle size={26} color="#000000" weight="regular" />
-              </Pressable>
-            ),
-          }}
-        />
+      {/* screenOptions apply to every screen, so the profile menu shows everywhere */}
+      <Stack
+        screenOptions={{
+          headerRight: () => (
+            <Pressable
+              onPress={() => setMenuVisible(true)}
+              hitSlop={10}
+              style={{ padding: 8 }}
+              accessibilityRole="button"
+              accessibilityLabel="Open profile menu"
+            >
+              <UserCircleIcon size={36} color="#000000" weight="regular" />
+            </Pressable>
+          ),
+        }}
+      >
+        <Stack.Screen name="tasks" options={{ title: 'SynCollab Tasks' }} />
 
         <Stack.Screen name="task/new" options={{ title: 'New Task' }} />
         <Stack.Screen name="task/[id]" options={{ title: 'Task' }} />
@@ -98,10 +86,7 @@ export default function AppLayout() {
         animationType="fade"
         onRequestClose={() => setMenuVisible(false)}
       >
-        <Pressable
-          style={styles.overlay}
-          onPress={() => setMenuVisible(false)}
-        >
+        <Pressable style={styles.overlay} onPress={() => setMenuVisible(false)}>
           <View style={styles.menu}>
             <Pressable
               style={styles.menuItem}
@@ -110,20 +95,15 @@ export default function AppLayout() {
                 router.push('/settings');
               }}
             >
-              <Gear size={20} color="#333333" />
+              <GearIcon size={20} color="#333333" />
               <Text style={styles.menuText}>Settings</Text>
             </Pressable>
 
             <View style={styles.divider} />
 
-            <Pressable
-              style={styles.menuItem}
-              onPress={handleSignOut}
-            >
-              <SignOut size={20} color="#D32F2F" />
-              <Text style={[styles.menuText, styles.signOutText]}>
-                Sign out
-              </Text>
+            <Pressable style={styles.menuItem} onPress={handleSignOut}>
+              <SignOutIcon size={20} color="#D32F2F" />
+              <Text style={[styles.menuText, styles.signOutText]}>Sign out</Text>
             </Pressable>
           </View>
         </Pressable>
