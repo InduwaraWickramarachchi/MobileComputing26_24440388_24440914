@@ -1,5 +1,5 @@
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { CloudSlashIcon } from 'phosphor-react-native';
+import { CloudCheckIcon, CloudSlashIcon } from 'phosphor-react-native';
 import {
   ActivityIndicator,
   Alert,
@@ -15,7 +15,11 @@ import { theme } from '../../../src/constants/theme';
 import { Task, TaskPriority, TaskStatus } from '../../../src/types/types';
 import { useCallback, useEffect, useState } from 'react';
 import { deleteTask, getTaskById, updateTask } from '../../../src/db/tasks';
-import { CommentWithAuthor, getCommentsWithAuthorsByTaskId } from '../../../src/db/comments';
+import {
+  CommentWithAuthor,
+  getCommentsWithAuthorsByTaskId,
+  getUserName,
+} from '../../../src/db/comments';
 import { TaskFormValues, EditTask } from '../../../src/components/EditTask';
 import { syncAfterLocalWrite } from '../../../src/sync/syncEngine';
 import { useAppSelector } from '../../../src/store';
@@ -37,6 +41,7 @@ const formatDate = (iso: string | null) => (iso ? new Date(iso).toLocaleString()
 export default function TaskScreen() {
   const [task, setTask] = useState<Task | null | undefined>(undefined);
   const [comments, setComments] = useState<CommentWithAuthor[]>([]);
+  const [creatorName, setCreatorName] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
 
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -47,8 +52,11 @@ export default function TaskScreen() {
       let active = true;
 
       getTaskById(id)
-        .then(result => {
-          if (active) setTask(result);
+        .then(async result => {
+          const name = result?.creator_id ? await getUserName(result.creator_id) : null;
+          if (!active) return;
+          setTask(result);
+          setCreatorName(name);
         })
         .catch(() => {
           if (active) setTask(null);
@@ -154,8 +162,6 @@ export default function TaskScreen() {
       contentContainerStyle={styles.content}
       contentInsetAdjustmentBehavior="automatic"
     >
-      <Stack.Screen options={{ title: task.title }} />
-
       <View style={styles.card}>
         <View style={styles.badges}>
           <View style={[styles.badge, { backgroundColor: statusColor + '22' }]}>
@@ -170,14 +176,20 @@ export default function TaskScreen() {
             </Text>
           </View>
 
-          {isUnsynced(task) && (
+          {isUnsynced(task) ? (
             <View style={[styles.badge, styles.unsyncedBadge]}>
               <CloudSlashIcon size={12} color={theme.colors.rose} />
               <Text style={[styles.badgeText, { color: theme.colors.rose }]}>Not synced</Text>
             </View>
+          ) : (
+            <View style={[styles.badge, styles.syncedBadge]}>
+              <CloudCheckIcon size={12} color={theme.statusColors.priority.low} />
+            </View>
           )}
         </View>
 
+        <Text style={styles.sectionLabel}>Title</Text>
+        <Text style={styles.body}>{task.title}</Text>
         <Text style={styles.sectionLabel}>Description</Text>
         <Text style={task.description ? styles.body : styles.muted}>
           {task.description || 'No description.'}
@@ -186,7 +198,7 @@ export default function TaskScreen() {
         <Text style={styles.sectionLabel}>Details</Text>
 
         <View>
-          <Row label="Created by" value={task.creator_id ?? '—'} />
+          <Row label="Created by" value={creatorName ?? 'Unknown user'} />
           <Row label="Created" value={formatDate(task.created_at)} />
           <Row label="Last edited" value={formatDate(task.client_updated_at)} />
           <Row label="Last synced" value={formatDate(task.updated_at)} />
@@ -291,6 +303,9 @@ const styles = StyleSheet.create({
   },
   unsyncedBadge: {
     backgroundColor: theme.colors.rose + '22',
+  },
+  syncedBadge: {
+    backgroundColor: theme.statusColors.priority.low + '22',
   },
   badgeText: {
     fontSize: theme.fonts.size.small,
