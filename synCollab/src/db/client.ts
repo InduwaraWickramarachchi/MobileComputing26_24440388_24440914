@@ -16,6 +16,6 @@ export async function setMeta(key: string, value: string): Promise<void> {
 // for dev settings
 export async function resetLocalData() {
   await db.execAsync(
-    'DELETE FROM tasks; DELETE FROM comments; DELETE FROM outbox; DELETE FROM meta; DELETE FROM metrics;',
+    'DELETE FROM tasks; DELETE FROM comments; DELETE FROM users; DELETE FROM outbox; DELETE FROM meta; DELETE FROM metrics;',
   );
 }

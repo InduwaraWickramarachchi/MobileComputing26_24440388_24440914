@@ -15,6 +15,7 @@ import { theme } from '../../../src/constants/theme';
 import { Task, TaskPriority, TaskStatus } from '../../../src/types/types';
 import { useCallback, useEffect, useState } from 'react';
 import { deleteTask, getTaskById, updateTask } from '../../../src/db/tasks';
+import { CommentWithAuthor, getCommentsWithAuthorsByTaskId } from '../../../src/db/comments';
 import { TaskFormValues, EditTask } from '../../../src/components/EditTask';
 import { syncAfterLocalWrite } from '../../../src/sync/syncEngine';
 import { useAppSelector } from '../../../src/store';
@@ -35,33 +36,58 @@ const formatDate = (iso: string | null) => (iso ? new Date(iso).toLocaleString()
 
 export default function TaskScreen() {
   const [task, setTask] = useState<Task | null | undefined>(undefined);
+  const [comments, setComments] = useState<CommentWithAuthor[]>([]);
   const [editing, setEditing] = useState(false);
+
   const { id } = useLocalSearchParams<{ id: string }>();
-  const dataVersion = useAppSelector(s => s.sync.dataVersion); // changes after a sync
+  const dataVersion = useAppSelector(s => s.sync.dataVersion);
 
   useFocusEffect(
     useCallback(() => {
+      let active = true;
+
       getTaskById(id)
-        .then(setTask)
-        .catch(() => setTask(null));
-      // dataVersion: reload when a sync brings in changes (e.g. a teammate edited this task)
+        .then(result => {
+          if (active) setTask(result);
+        })
+        .catch(() => {
+          if (active) setTask(null);
+        });
+
+      getCommentsWithAuthorsByTaskId(id)
+        .then(result => {
+          if (active) setComments(result);
+        })
+        .catch(error => {
+          console.error('Could not load comments:', error);
+          if (active) setComments([]);
+        });
+
+      return () => {
+        active = false;
+      };
+      // dataVersion: reload when a sync brings in changes
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [id, dataVersion]),
   );
 
-  // Android back button: while editing, cancel the edit instead of leaving the screen.
+  // Android back button: cancel editing instead of leaving the screen.
   useEffect(() => {
     if (!editing) return;
+
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       setEditing(false);
-      return true; // handled — don't navigate back
+      return true;
     });
+
     return () => sub.remove();
   }, [editing]);
 
   const handleSave = async (values: TaskFormValues) => {
     if (!task) return;
+
     const updated = await updateTask(task, values);
+
     syncAfterLocalWrite();
     setTask(updated);
     setEditing(false);
@@ -76,6 +102,7 @@ export default function TaskScreen() {
         onPress: async () => {
           try {
             if (!task) return;
+
             await deleteTask(task);
             syncAfterLocalWrite();
             router.back();
@@ -90,8 +117,9 @@ export default function TaskScreen() {
     ]);
   };
 
-  if (task === undefined)
+  if (task === undefined) {
     return <ActivityIndicator style={{ flex: 1 }} size="large" color={theme.colors.primary} />;
+  }
 
   if (!task || task.deleted) {
     return (
@@ -135,11 +163,13 @@ export default function TaskScreen() {
               {STATUS_LABEL[task.status]}
             </Text>
           </View>
+
           <View style={[styles.badge, { backgroundColor: priorityColor + '22' }]}>
             <Text style={[styles.badgeText, { color: priorityColor }]}>
               {PRIORITY_LABEL[task.priority]} priority
             </Text>
           </View>
+
           {isUnsynced(task) && (
             <View style={[styles.badge, styles.unsyncedBadge]}>
               <CloudSlashIcon size={12} color={theme.colors.rose} />
@@ -154,6 +184,7 @@ export default function TaskScreen() {
         </Text>
 
         <Text style={styles.sectionLabel}>Details</Text>
+
         <View>
           <Row label="Created by" value={task.creator_id ?? '—'} />
           <Row label="Created" value={formatDate(task.created_at)} />
@@ -161,16 +192,46 @@ export default function TaskScreen() {
           <Row label="Last synced" value={formatDate(task.updated_at)} />
         </View>
 
+        {/* Comments section */}
+        <Text style={styles.sectionLabel}>Comments</Text>
+
+        {comments.length === 0 ? (
+          <Text style={styles.muted}>No comments yet.</Text>
+        ) : (
+          <View style={styles.commentsList}>
+            {comments.map(comment => (
+              <View key={comment.id} style={styles.commentItem}>
+                <View style={styles.commentHeader}>
+                  <Text style={styles.authorName}>{comment.author_name}</Text>
+
+                  <Text style={styles.commentDate}>{formatDate(comment.created_at)}</Text>
+                </View>
+
+                <Text style={styles.commentContent}>{comment.content}</Text>
+              </View>
+            ))}
+          </View>
+        )}
+
+        {/* Action buttons */}
         <View style={styles.buttonContainer}>
+          <Pressable
+            style={styles.commentsButton}
+            onPress={() =>
+              router.push({
+                pathname: '/(app)/(comment)/comment',
+                params: { taskId: task.id },
+              })
+            }
+          >
+            <Text style={styles.commentsButtonText}>Add Comments</Text>
+          </Pressable>
+
           <Pressable style={styles.editButton} onPress={() => setEditing(true)}>
             <Text style={styles.editButtonText}>Edit Task</Text>
           </Pressable>
-          <Pressable
-            style={styles.deleteButton}
-            onPress={() => {
-              handleDelete();
-            }}
-          >
+
+          <Pressable style={styles.deleteButton} onPress={handleDelete}>
             <Text style={styles.deleteButtonText}>Delete Task</Text>
           </Pressable>
         </View>
@@ -213,11 +274,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     padding: 16,
-  },
-  title: {
-    fontSize: theme.fonts.size.title,
-    fontWeight: theme.fonts.weight.bold,
-    color: theme.colors.text,
   },
   badges: {
     flexDirection: 'row',
@@ -272,31 +328,79 @@ const styles = StyleSheet.create({
     fontSize: theme.fonts.size.caption,
     color: theme.colors.text,
   },
-  editButton: {
-    backgroundColor: theme.colors.primary,
-    paddingVertical: 8,
-    paddingHorizontal: 16,
+  commentsList: {
+    gap: 12,
+  },
+  commentItem: {
+    backgroundColor: theme.backgrounds.lightGray,
+    padding: 12,
     borderRadius: theme.radius.xxs,
   },
-  editButtonText: {
-    color: theme.colors.textWhite,
+  commentHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 4,
+    marginBottom: 8,
+  },
+  authorName: {
     fontSize: theme.fonts.size.caption,
     fontWeight: theme.fonts.weight.semibold,
+    color: theme.colors.text,
   },
-  deleteButton: {
-    backgroundColor: theme.colors.rose,
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: theme.radius.xxs,
+  commentDate: {
+    fontSize: theme.fonts.size.small,
+    color: theme.colors.textLight,
   },
-  deleteButtonText: {
-    color: theme.colors.textWhite,
-    fontSize: theme.fonts.size.caption,
-    fontWeight: theme.fonts.weight.semibold,
+  commentContent: {
+    fontSize: theme.fonts.size.body,
+    color: theme.colors.text,
+    lineHeight: 21,
   },
   buttonContainer: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 6,
     marginTop: 24,
+  },
+  commentsButton: {
+    flex: 1,
+    backgroundColor: theme.colors.primary + '15',
+    paddingVertical: 10,
+    paddingHorizontal: 4,
+    borderRadius: theme.radius.xxs,
+    alignItems: 'center',
+  },
+  commentsButtonText: {
+    color: theme.colors.primary,
+    fontSize: 11,
+    fontWeight: theme.fonts.weight.semibold,
+    textAlign: 'center',
+  },
+  editButton: {
+    flex: 1,
+    backgroundColor: theme.colors.primary,
+    paddingVertical: 10,
+    paddingHorizontal: 4,
+    borderRadius: theme.radius.xxs,
+    alignItems: 'center',
+  },
+  editButtonText: {
+    color: theme.colors.textWhite,
+    fontSize: 11,
+    fontWeight: theme.fonts.weight.semibold,
+  },
+  deleteButton: {
+    flex: 1,
+    backgroundColor: theme.colors.rose,
+    paddingVertical: 10,
+    paddingHorizontal: 4,
+    borderRadius: theme.radius.xxs,
+    alignItems: 'center',
+  },
+  deleteButtonText: {
+    color: theme.colors.textWhite,
+    fontSize: 11,
+    fontWeight: theme.fonts.weight.semibold,
   },
 });
