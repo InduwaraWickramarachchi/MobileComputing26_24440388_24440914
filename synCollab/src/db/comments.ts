@@ -92,6 +92,15 @@ export async function saveUserLocally(user: UserRow): Promise<void> {
   );
 }
 
+// Display name of a user from the local cache (name, else email)
+export async function getUserName(userId: string): Promise<string | null> {
+  const row = await db.getFirstAsync<{ display_name: string | null }>(
+    `SELECT COALESCE(NULLIF(name, ''), email) AS display_name FROM users WHERE id = ?`,
+    [userId],
+  );
+  return row?.display_name ?? null;
+}
+
 // Update an existing comment
 export async function updateComment(comment: Comment): Promise<void> {
   const row = toRow(comment);
