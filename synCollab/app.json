@@ -17,11 +17,22 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.induwarawicksteam.synCollab"
     },
     "web": {
       "favicon": "./assets/favicon.png"
     },
-    "plugins": ["expo-sqlite", "expo-sharing", "expo-router", "expo-status-bar"]
+    "plugins": ["expo-sqlite", "expo-sharing", "expo-router", "expo-status-bar"],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "8503b85c-952d-4729-a76b-20168770c441"
+      }
+    }
   }
 }

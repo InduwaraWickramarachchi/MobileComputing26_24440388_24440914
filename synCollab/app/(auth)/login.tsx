@@ -1,4 +1,3 @@
-
 import { Link } from 'expo-router';
 import { useState } from 'react';
 import {
@@ -13,10 +12,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import PrimaryTextInput from '../../src/components/PrimaryTextInput';
-import {
-  EnvelopeSimpleIcon,
-  LockSimpleIcon,
-} from 'phosphor-react-native';
+import { EnvelopeSimpleIcon, LockSimpleIcon } from 'phosphor-react-native';
 import { signIn } from '../../src/auth/AuthProvider';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { theme } from '../../src/constants/theme';
@@ -65,16 +61,12 @@ export default function Login() {
         <View style={styles.content}>
           <View style={styles.brandContainer}>
             <Text style={styles.brandName}>SynCollab</Text>
-            <Text style={styles.brandCaption}>
-              Plan together. Work better together.
-            </Text>
+            <Text style={styles.brandCaption}>Plan together. Work better together.</Text>
           </View>
 
           <View style={styles.headingContainer}>
             <Text style={styles.title}>Hey, Welcome Back!</Text>
-            <Text style={styles.captionText}>
-              Please log in to continue to your account.
-            </Text>
+            <Text style={styles.captionText}>Please log in to continue to your account.</Text>
           </View>
 
           <View style={styles.form}>
@@ -114,9 +106,7 @@ export default function Login() {
           </View>
 
           <View style={styles.footer}>
-            <Text style={styles.footerText}>
-              Don't have an account?
-            </Text>
+            <Text style={styles.footerText}>Don't have an account?</Text>
             <Link href="/signup" style={styles.link}>
               Sign up
             </Link>

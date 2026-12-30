@@ -26,8 +26,7 @@
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.30.1",
     "react-native-url-polyfill": "^4.0.0",
-    "react-redux": "^9.3.1",
-    "undefined": "\\"
+    "react-redux": "^9.3.1"
   },
   "devDependencies": {
     "@types/react": "~19.3.0",
