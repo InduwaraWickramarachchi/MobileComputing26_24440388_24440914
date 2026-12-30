@@ -1,3 +1,4 @@
+
 import { Stack } from 'expo-router';
 
 export default function AuthLayout() {
@@ -9,7 +10,7 @@ export default function AuthLayout() {
       />
       <Stack.Screen
         name="signup"
-        options={{ title: 'Sign Up' }}
+        options={{ headerShown: false }}
       />
     </Stack>
   );
